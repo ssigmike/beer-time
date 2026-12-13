@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beer Time – grafika galéria</title>
+<meta name="claude:search" content="Art gallery for an original Bavarian beer hall slot game, all drawn in code on canvas. A portrait game screen preview with tumble, foam meter, mini mug pour and big win foam animations, plus symbol cards, the foamy logo and UI buttons. Similar to a slot game style sheet or asset preview.">
+<style>
+  :root { --bg: #1b0d04; --panel: #2b1608; --line: #6b4220; --text: #f6e7c8; --muted: #c9a978; --gold: #ffcf3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { font-size: 17px; margin: 0 0 10px; color: var(--gold); }
+  header p, .note { color: var(--muted); margin: 0; font-size: 14px; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 18px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 420px) 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
+  canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: 700 14px system-ui, sans-serif; color: #2a1405; background: linear-gradient(#ffe58f, #e5a92a); border: 2px solid #3a2210; border-radius: 999px; padding: 9px 14px; cursor: pointer; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .sym { background: #1f0f05; border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+  .sym b { display: block; font-size: 13px; }
+  .sym span { color: var(--muted); font-size: 12px; }
+  ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍺 Beer Time – grafika (2. lépés)</h1>
+  <p>Minden kódból rajzolva (Canvas 2D), képfájl nélkül. Petra a következő körben érkezik – a helye most üres.</p>
+</header>
+<main>
+  <section>
+    <h2>Játékképernyő (mobil portré)</h2>
+    <div class="stage">
+      <canvas id="game" width="720" height="1280" aria-label="Beer Time játékképernyő előnézet"></canvas>
+      <div>
+        <div class="controls">
+          <button id="b-spin">Pörgetés + tumble</button>
+          <button id="b-mug">Mini Mug kiöntés</button>
+          <button id="b-clock">Beer Time (3 óra)</button>
+          <button id="b-big">Big win hab</button>
+          <button id="b-reset">Alaphelyzet</button>
+        </div>
+        <ul>
+          <li><b>Tumble:</b> a nyerők buborékként kipukkadnak, a maradék felúszik, az újak alulról buborékolnak fel.</li>
+          <li><b>Foam Meter:</b> a jobb felső korsó – minden tumble egy szinttel feljebb viszi (x1 → x2 → x3 → x5 …).</li>
+          <li><b>Mini Mug:</b> leérkezéskor sörsugárban önti a habot a nagy korsóba.</li>
+          <li><b>Big win:</b> a hab elönti a képernyőt, a nyeremény felúszik, a kép megremeg.</li>
+          <li>A demó kimenetelei csak látványhoz vannak, a valódi eredményt a 4. lépésben az engine adja.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Szimbólumok</h2>
+    <div class="symbols" id="symbols"></div>
+  </section>
+
+  <section>
+    <h2>Logó</h2>
+    <canvas id="logo" width="900" height="380" aria-label="Beer Time logó"></canvas>
+  </section>
+
+  <section>
+    <h2>UI elemek</h2>
+    <canvas id="ui" width="900" height="520" aria-label="UI elemek"></canvas>
+  </section>
+</main>
+
+<script type="module">
+import { drawSymbol, drawBackground, drawGridFrame, drawLogo, drawFoamMug, drawSpinButton, drawRoundButton,
+  drawPanel, drawRibbonButton, drawCounter, setArtResolution, SYMBOL_IDS } from './src/art.js';
+import { GridView, Particles, Shake, drawFoamFlood, drawWinTitle } from './src/fx.js';
+
+const NAMES = {
+  H1: ['Stein', 'kőkorsó'], H2: ['Keg', 'hordó'], H3: ['Bottle', 'sörösüveg'], H4: ['Tap', 'csap'],
+  L1: ['Pretzel', 'perec'], L2: ['Hop', 'komló'], L3: ['Barley', 'árpa'], L4: ['Cap', 'kupak'],
+  SC: ['Beer Clock', 'scatter'], MM: ['Mini Mug', '+1 / +2 / +3 / +5'], GC: ['Golden Cap', 'csak free spinben'],
+};
+const dpr = Math.min(3, window.devicePixelRatio || 1);
+
+// crypto-based random for the visual demo
+const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+
+// ------------------------------------------------------------ symbol cards
+const symWrap = document.getElementById('symbols');
+const cards = [];
+for (const id of SYMBOL_IDS) {
+  const vals = id === 'MM' ? [1, 2, 3, 5] : [null];
+  for (const v of vals) {
+    const d = document.createElement('div');
+    d.className = 'sym';
+    const c = document.createElement('canvas');
+    c.width = c.height = 120 * dpr;
+    c.setAttribute('aria-label', NAMES[id][0]);
+    d.append(c);
+    d.insertAdjacentHTML('beforeend', `<b>${id} · ${NAMES[id][0]}${v ? ' +' + v : ''}</b><span>${NAMES[id][1]}</span>`);
+    symWrap.append(d);
+    cards.push([c, id, v]);
+  }
+}
+function drawCards() {
+  setArtResolution(dpr);
+  for (const [c, id, v] of cards) {
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, 120, 120);
+    drawSymbol(g, id, 60, 60, 100, { value: v ?? undefined });
+  }
+}
+
+// ------------------------------------------------------------ logo + UI kit
+function drawStatic() {
+  const lc = document.getElementById('logo'), lg = lc.getContext('2d');
+  lc.width = 900 * dpr; lc.height = 380 * dpr;
+  lg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  setArtResolution(dpr);
+  drawBackground(lg, 900, 380);
+  drawLogo(lg, 450, 190, 820);
+
+  const uc = document.getElementById('ui'), ug = uc.getContext('2d');
+  uc.width = 900 * dpr; uc.height = 520 * dpr;
+  ug.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ug.fillStyle = '#2a1406'; ug.fillRect(0, 0, 900, 520);
+  drawSpinButton(ug, 110, 120, 80);
+  drawSpinButton(ug, 300, 120, 80, { pressed: true });
+  drawSpinButton(ug, 490, 120, 80, { disabled: true });
+  drawRoundButton(ug, 640, 80, 32, 'plus');
+  drawRoundButton(ug, 720, 80, 32, 'minus');
+  drawRoundButton(ug, 800, 80, 32, 'info');
+  drawRoundButton(ug, 640, 160, 32, 'sound');
+  drawRoundButton(ug, 720, 160, 32, 'menu');
+  drawRoundButton(ug, 800, 160, 32, 'plus', { active: true });
+  drawPanel(ug, 30, 240, 260, 84, 'BALANCE', '10,000.00');
+  drawPanel(ug, 320, 240, 260, 84, 'BET', '1.00');
+  drawPanel(ug, 610, 240, 260, 84, 'WIN', '245.60', { highlight: true });
+  drawRibbonButton(ug, 30, 350, 260, 74, 'BUY FEATURE', { sub: 'Beer Time 100x' });
+  drawRibbonButton(ug, 320, 350, 260, 74, 'DOUBLE DRAFT', { color: 'blue', sub: 'ON · 2x bet', on: true });
+  drawRibbonButton(ug, 610, 350, 260, 74, 'HAPPY HOUR', { color: 'green', sub: 'Buy 400x' });
+  drawCounter(ug, 30, 448, 270, 50, 'FREE SPINS', '7 / 10');
+  drawCounter(ug, 320, 448, 250, 50, 'CAPS', '× 3', 'GC');
+  ug.fillStyle = '#c9a978'; ug.font = '600 15px system-ui, sans-serif'; ug.textAlign = 'left';
+  ug.fillText('RTP 96.00% · Max win 10,000x · Session 12:34 · Net −4.20', 600, 478);
+}
+
+// ------------------------------------------------------------ game screen preview
+const W = 720, H = 1280;
+const gc = document.getElementById('game'), g = gc.getContext('2d');
+const grid = new GridView();
+const GX = 40, GY = 350, GW = 640, GH = 533;
+grid.layout(GX, GY, GW, GH);
+const fx = new Particles();
+const shake = new Shake();
+const METER = [1, 2, 3, 5, 8, 12, 20, 30, 40, 50, 60, 75, 100, 150, 200, 250];
+const S = { level: 0, shown: 0, flood: 0, floodOn: false, floodT: 0, win: 0, winShown: 0, banner: null, busy: false, bg: null };
+const MUG = { x: 610, y: 215, size: 170 };
+
+const PAYING = ['H1', 'H2', 'H3', 'H4', 'L1', 'L2', 'L3', 'L4'];
+const WEIGHT = [7, 8, 9, 10, 11, 12, 13, 14];
+function randSym() {
+  let x = rnd() * WEIGHT.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < PAYING.length; i++) { x -= WEIGHT[i]; if (x < 0) return { id: PAYING[i] }; }
+  return { id: 'L4' };
+}
+function randomGrid({ forceWin = true, clocks = 0, mug = false } = {}) {
+  const gr = Array.from({ length: 6 }, () => Array.from({ length: 5 }, randSym));
+  if (forceWin) {
+    const id = pick(PAYING), cells = [];
+    for (let c = 0; c < 6; c++) for (let r = 0; r < 5; r++) cells.push([c, r]);
+    cells.sort(() => rnd() - 0.5).slice(0, 8 + Math.floor(rnd() * 3)).forEach(([c, r]) => (gr[c][r] = { id }));
+  }
+  const cols = [0, 1, 2, 3, 4, 5].sort(() => rnd() - 0.5);
+  for (let i = 0; i < clocks; i++) gr[cols[i]][Math.floor(rnd() * 5)] = { id: 'SC' };
+  if (mug) gr[cols[5]][Math.floor(rnd() * 5)] = { id: 'MM', value: pick([1, 2, 3, 5]) };
+  return gr;
+}
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const now = () => performance.now() / 1000;
+
+async function tumble() {
+  for (let step = 0; step < 6; step++) {
+    const counts = grid.counts();
+    const winners = Object.keys(counts).filter((k) => PAYING.includes(k) && counts[k] >= 8);
+    if (!winners.length) break;
+    grid.markWin(winners, now());
+    S.win += (2 + rnd() * 6) * METER[S.level];
+    await wait(0.6);
+    grid.popWinners(now(), ['MM', 'GC']);
+    shake.kick(4);
+    await wait(0.3);
+    S.level = Math.min(METER.length - 1, S.level + 1);
+    const add = [];
+    for (let c = 0; c < 6; c++) {
+      const left = grid.cells.filter((k) => k.col === c && !k.pop && !k.leaving).length;
+      add.push(Array.from({ length: 5 - left }, randSym));
+    }
+    grid.refill(add, now());
+    await wait(0.55);
+  }
+}
+
+async function spin(opts = {}) {
+  if (S.busy) return;
+  S.busy = true;
+  S.banner = null;
+  if (!opts.keepLevel) S.level = 0;
+  S.win = 0;
+  grid.setGrid(randomGrid(opts), now());
+  await wait(0.9);
+  if (opts.mug) await pourMug();
+  if (opts.clocks) {
+    S.banner = { text: "IT'S BEER TIME!", t0: now() };
+    for (const c of grid.cells) if (c.id === 'SC' && !c.leaving) { const [x, y] = grid.cellCenter(c.col, c.row); fx.sparkles(x, y, 26, 60); c.win = now(); }
+    shake.kick(8);
+    await wait(1.6);
+  }
+  await tumble();
+  S.busy = false;
+}
+
+async function pourMug() {
+  const m = grid.cells.find((c) => c.id === 'MM' && !c.leaving);
+  if (!m) return;
+  const [x, y] = grid.cellCenter(m.col, m.row);
+  fx.pour(x, y - 30, MUG.x - 6, MUG.y - 30, 26, 120);
+  await wait(0.9);
+  fx.splash(MUG.x, MUG.y - 40, 14, 60, '#fffaf0');
+  S.level = Math.min(METER.length - 1, S.level + m.value);
+  shake.kick(3);
+  await wait(0.4);
+}
+
+async function bigWin() {
+  if (S.busy) return;
+  S.busy = true;
+  S.win = 0; S.winShown = 0;
+  S.floodOn = true;
+  S.floodT = now();
+  shake.kick(14);
+  const target = 1234.5;
+  const t0 = now();
+  while (now() - t0 < 3.2) {
+    S.win = target * Math.min(1, (now() - t0) / 2.6);
+    if (rnd() < 0.3) fx.bubbles(rnd() * W, H * (0.4 + rnd() * 0.5), 3, 60);
+    await wait(0.05);
+  }
+  await wait(1.2);
+  S.floodOn = false;
+  S.floodT = now();
+  S.busy = false;
+}
+
+function resize() {
+  const s = gc.clientWidth / W;
+  gc.width = Math.round(W * s * dpr);
+  gc.height = Math.round(H * s * dpr);
+  S.scale = s * dpr;
+  setArtResolution(S.scale);
+  // static background layer
+  const b = document.createElement('canvas');
+  b.width = gc.width; b.height = gc.height;
+  const bg = b.getContext('2d');
+  bg.setTransform(S.scale, 0, 0, S.scale, 0, 0);
+  drawBackground(bg, W, H, { garlands: [0.035, 0.07] });
+  drawLogo(bg, 300, 150, 470);
+  drawGridFrame(bg, GX, GY, GW, GH);
+  S.bg = b;
+}
+
+let last = now();
+function frame() {
+  const t = now(), dt = Math.min(0.05, t - last);
+  last = t;
+  grid.update(dt, t);
+  fx.update(dt);
+  shake.update(dt);
+  S.shown += (S.level - S.shown) * Math.min(1, dt * 6);
+  S.flood = S.floodOn ? Math.min(1, (t - S.floodT) / 1.4) : Math.max(0, S.flood - dt * 1.5);
+
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, gc.width, gc.height);
+  const [ox, oy] = shake.offset();
+  g.setTransform(S.scale, 0, 0, S.scale, ox * S.scale, oy * S.scale);
+  if (S.bg) g.drawImage(S.bg, 0, 0, W, H);
+
+  // Petra placeholder
+  g.save();
+  g.setLineDash([8, 8]); g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = 2;
+  g.strokeRect(520, 70, 110, 250);
+  g.fillStyle = 'rgba(255,220,160,0.5)'; g.font = '700 16px system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillText('Petra', 560, 300);
+  g.restore();
+
+  const lvl = Math.round(S.shown);
+  drawFoamMug(g, MUG.x, MUG.y, MUG.size, Math.min(1, (S.shown + 1) / METER.length), `x${METER[lvl]}`, t);
+
+  grid.draw(g, t);
+  fx.draw(g);
+
+  // bottom UI
+  drawCounter(g, 40, 905, 300, 52, 'WIN', S.win.toFixed(2));
+  drawRibbonButton(g, 380, 900, 300, 62, 'BUY FEATURE', { sub: 'from 100x' });
+  drawPanel(g, 40, 990, 300, 86, 'BALANCE', '10,000.00');
+  drawPanel(g, 380, 990, 300, 86, 'BET', '1.00');
+  drawRoundButton(g, 220, 1170, 40, 'minus');
+  drawSpinButton(g, 360, 1170, 88, { pressed: S.busy, t: S.busy ? t * 6 : 0 });
+  drawRoundButton(g, 500, 1170, 40, 'plus');
+  drawRoundButton(g, 70, 1170, 30, 'info');
+  drawRoundButton(g, 650, 1170, 30, 'sound');
+  g.fillStyle = 'rgba(255,230,190,0.7)'; g.font = '600 15px system-ui, sans-serif'; g.textAlign = 'center';
+  g.fillText('RTP 96.00% · Max win 10,000x · Session 00:00 · Net 0.00', W / 2, 1255);
+
+  if (S.banner) {
+    const u = t - S.banner.t0;
+    if (u < 1.8) drawWinTitle(g, W, H * 0.7, S.banner.text, '', t, Math.min(1, u * 4) * 0.75);
+  }
+  drawFoamFlood(g, W, H, S.flood, t);
+  if (S.flood > 0.6) drawWinTitle(g, W, H, 'BIG WIN', S.win.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), t, Math.min(1, (S.flood - 0.6) * 3));
+  requestAnimationFrame(frame);
+}
+
+document.getElementById('b-spin').onclick = () => spin();
+document.getElementById('b-mug').onclick = () => spin({ mug: true });
+document.getElementById('b-clock').onclick = () => spin({ clocks: 3 });
+document.getElementById('b-big').onclick = () => bigWin();
+document.getElementById('b-reset').onclick = () => { if (!S.busy) { S.level = 0; S.win = 0; grid.setGrid(randomGrid({ forceWin: false }), now()); } };
+
+drawCards();
+drawStatic();
+resize();
+window.addEventListener('resize', () => { resize(); });
+grid.setGrid(randomGrid({ forceWin: false }), now());
+requestAnimationFrame(frame);
+window.__demo = { spin, bigWin, S };
+</script>
+</body>
+</html>

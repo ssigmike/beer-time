@@ -1,7 +1,7 @@
 # 🍺 Beer Time
 
 Saját fejlesztésű online slot: 6×5 rács, scatter pays, felszálló buborékos tumble, bajor sörcsarnok téma.
-Greta, a pincérnő korsójában gyűlik a hab: minden tumble és minden Mini Mug feljebb viszi a szorzót (x1 → x250),
+Petra, a pincérnő korsójában gyűlik a hab: minden tumble és minden Mini Mug feljebb viszi a szorzót (x1 → x250),
 a free spinekben pedig a hab megmarad egészen a Last Callig.
 
 | RTP | Volatilitás | Max win | Bónusz |
@@ -13,7 +13,7 @@ a free spinekben pedig a hab megmarad egészen a Last Callig.
 | Lépés | |
 |---|---|
 | 1. Matek (GDD, szimulátor, hangolás, riport) | ✅ kész |
-| 2. Grafika | ⏳ |
+| 2. Grafika | 🔶 Petra hátra van |
 | 3. Hang | ⏳ |
 | 4. Összerakás (engine, szerver, kliens) | ⏳ |
 | 5. Csiszolás | ⏳ |

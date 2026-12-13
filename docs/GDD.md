@@ -16,7 +16,7 @@
 | Pénz | demó kredit (10 000-ről indul) |
 | Autoplay / turbo | nincs |
 
-Egy mondatban: *egy bajor sörcsarnokban Greta, a pincérnő korsójában gyűlik a hab – minden tumble és minden mini korsó feljebb tolja a szorzót, a free spinekben pedig a hab megmarad, egészen a Last Callig.*
+Egy mondatban: *egy bajor sörcsarnokban Petra, a pincérnő korsójában gyűlik a hab – minden tumble és minden mini korsó feljebb tolja a szorzót, a free spinekben pedig a hab megmarad, egészen a Last Callig.*
 
 ## 2. Téma és arculat
 
@@ -24,7 +24,7 @@ Egy mondatban: *egy bajor sörcsarnokban Greta, a pincérnő korsójában gyűli
 - **Helyszín:** bajor sörcsarnok – fapadok, kék-fehér rombuszos zászlók, gerendák, lampionok, a háttérben csapsor és hordók.
 - **Színvilág:** meleg borostyán–arany (sör, fa, lámpafény), krémfehér hab, kiegészítő bajor kék.
 - **Hangulat:** humoros, laza, ünneplős.
-- **Karakter:** **Greta** *(név: javaslat)* – pincérnő dirndlben, egyszerre több korsóval. A kezében lévő nagy üvegkorsó a **Foam Meter**: ahogy nő a szorzó, telik habbal. Ő „fizeti a kört” (This Round's On Me) és ő hirdeti ki a Last Callt.
+- **Karakter:** **Petra** – pincérnő dirndlben, egyszerre több korsóval. A kezében lévő nagy üvegkorsó a **Foam Meter**: ahogy nő a szorzó, telik habbal. Ő „fizeti a kört” (This Round's On Me) és ő hirdeti ki a Last Callt.
 - **Logó:** „BEER TIME” habos betűkkel, a betűk tetejéről hab csorog.
 
 ## 3. Szimbólumok
@@ -40,7 +40,7 @@ Egy mondatban: *egy bajor sörcsarnokban Greta, a pincérnő korsójában gyűli
 | L3 | Barley | árpa | alacsony |
 | L4 | Cap | kupak | legalacsonyabb |
 | SC | Beer Clock | kakukkos óra, a mutatók a „sörórán” | scatter, free spint indít |
-| MM | Mini Mug | kis üvegkorsó, a habon szám: +1 / +2 / +3 / +5 | habot önt Greta korsójába (Foam Meter szintek) |
+| MM | Mini Mug | kis üvegkorsó, a habon szám: +1 / +2 / +3 / +5 | habot önt Petra korsójába (Foam Meter szintek) |
 | GC | Golden Cap | csillogó arany kupak | csak free spinben; a Last Callnál +1 szint |
 
 Vizuális megkülönböztetés: a H1 szürkéskék **kőkorsó ónfedéllel**, a Mini Mug **kicsi átlátszó üvegkorsó** nagy habbal és számmal. A Golden Cap fényes arany, csillaggal – a sima L4 kupak színes, matt.
@@ -63,7 +63,7 @@ Ezek a szabályok kötelezőek a szimulátorra, a JS engine-re és a kliensre eg
 7. A kakukkos órák nem pukkadnak ki, a pörgetés végéig a helyükön maradnak.
 8. Amíg van nyerés, a folyamat ismétlődik.
 
-### 4.4 Foam Meter (Greta korsója)
+### 4.4 Foam Meter (Petra korsója)
 9. Szintek: **x1 → x2 → x3 → x5 → x8 → x12 → x20 → x30 → x40 → x50 → x60 → x75 → x100 → x150 → x200 → x250** (plafon).
 10. **Minden nyerő tumble-lépés után +1 szint** (a lépés kifizetése még az emelés előtti szorzóval számol).
 11. Alapjátékban minden pörgetés **x1-ről indul**. Free spinben a szint **megmarad** pörgetésről pörgetésre.
@@ -73,7 +73,7 @@ Ezek a szabályok kötelezőek a szimulátorra, a JS engine-re és a kliensre eg
 13. Alapjátékban, ha nincs nyerés, a kiöntött hab elvész (a mérő a pörgetés végén nullázódik).
 
 ### 4.6 This Round's On Me (alapjáték és Double Draft)
-14. Minden pörgetésnél **1/300** eséllyel Greta „fizet egy kört”: a kezdő rács kiértékelése előtt **8–12 Steint** tesz véletlen, nem scatter cellákra (8: 40%, 9: 25%, 10: 17%, 11: 11%, 12: 7%). → garantált nyerés. A letakart Mini Mug nem önt.
+14. Minden pörgetésnél **1/300** eséllyel Petra „fizet egy kört”: a kezdő rács kiértékelése előtt **8–12 Steint** tesz véletlen, nem scatter cellákra (8: 40%, 9: 25%, 10: 17%, 11: 11%, 12: 7%). → garantált nyerés. A letakart Mini Mug nem önt.
 
 ### 4.7 Beer Time free spinek
 15. A pörgetés (a teljes tumble-lánc) végén számoljuk a kakukkos órákat:
@@ -86,7 +86,7 @@ Ezek a szabályok kötelezőek a szimulátorra, a JS engine-re és a kliensre eg
 | 6 | 100x | **Happy Hour** | 15 | x5 |
 
 16. **Retrigger** a free spinben: 2 óra → +3 pörgetés, 3 vagy több → +5 pörgetés. Free spinben az órák nem fizetnek, csak retriggerelnek.
-17. **Golden Cap**: csak free spinben eshet. Leérkezéskor begyűjtjük (számláló Greta tálcáján), a következő nyeréssel kipukkad.
+17. **Golden Cap**: csak free spinben eshet. Leérkezéskor begyűjtjük (számláló Petra tálcáján), a következő nyeréssel kipukkad.
 18. **Last Call** = a bónusz utolsó pörgetése:
     - először minden begyűjtött Golden Cap kiöntődik: **darabonként +1 szint**;
     - ezen a pörgetésen nem eshet kakukkos óra és Golden Cap;
@@ -127,14 +127,14 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 
 - **Nagyon „juicy”:** rázkódás, részecskék, hab-fröccs, pattogó szimbólumok, buborékok.
 - **Tumble:** a nyerők buborékként felszállnak és kipukkadnak, az újak alulról buborékolnak fel.
-- **Foam Meter:** Greta korsója telik; szintugrásnál habhullám, a szám felpattan.
+- **Foam Meter:** Petra korsója telik; szintugrásnál habhullám, a szám felpattan.
 - **Big win:** a hab elönti a képernyőt, a nyeremény felirata felúszik (Big ≥ 20x, Mega ≥ 50x, Epic ≥ 100x – ugyanaz a stílus, egyre több hab).
 - **Beer Time indul:** a kakukkos órák kakukkolnak, a képernyőn „IT'S BEER TIME!”.
-- **Last Call:** Greta harangot ráz, a Golden Capek egyenként a korsóba repülnek.
+- **Last Call:** Petra harangot ráz, a Golden Capek egyenként a korsóba repülnek.
 
 ## 8. Felület (UI)
 
-- Mobil portré: felül logó + Greta a Foam Meterrel, középen a rács, alul egyenleg / tét / nyeremény és a pörgetés gomb.
+- Mobil portré: felül logó + Petra a Foam Meterrel, középen a rács, alul egyenleg / tét / nyeremény és a pörgetés gomb.
 - Tét: demó kredit, lépcsők 0,20 – 100. Gombok: Double Draft kapcsoló, Buy Feature menü, paytable / súgó, hang.
 - **Kötelező:** paytable és szabályok oldal, RTP és max win kijelzése, **session idő és nettó eredmény** kijelzése (felelős játék).
 
@@ -149,7 +149,7 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 ## 10. Roadmap
 
 1. ✅ **Matek** – GDD, konfiguráció, C szimulátor, hangolás, 1 milliárd pörgetéses riport.
-2. ⏳ **Grafika** – szimbólumok, háttér, Greta, logó, UI-elemek, animációk (galéria oldal).
+2. 🔶 **Grafika** – szimbólumok, háttér, logó, UI-elemek, animációk kész (`client/gallery.html`); **Petra hátra van**.
 3. ⏳ **Hang** – polka zenék és effektek (szintetizálva), előnézeti oldal.
 4. ⏳ **Összerakás** – JS engine (C-vel keresztellenőrizve), Node szerver, kliens, paytable/súgó, felelős játék, publikálás.
 5. ⏳ **Csiszolás** – review, mobil tesztek, finomhangolás.
@@ -171,4 +171,4 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 | 11 | Retrigger: 2 óra +3, 3+ óra +5 | Mike | az új 3/4/5-ös lépcsőkhöz igazítva |
 | 12 | Bónusz ~1/306 pörgetésenként (nem ~1/200) | számolás | 100x buy-ár + 35% bónusz-RTP ezt adja |
 | 13 | Sávok: 8–9, 10–11, 12–14, 15+ | Claude | saját, a piacon elterjedt 3 sávtól eltér |
-| 14 | Pincérnő neve: Greta | Claude – javaslat | bármikor cserélhető |
+| 14 | Pincérnő neve: **Petra** | Mike | |

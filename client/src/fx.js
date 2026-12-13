@@ -1,5 +1,5 @@
 // Beer Time – visual effects: particles, bubble tumble, foam flood, shake.
-import { drawSymbol, drawTitle, PALETTE, roundRect } from './art.js';
+import { drawSymbol, drawTitle, titleWidth, PALETTE, roundRect } from './art.js';
 
 const TAU = Math.PI * 2;
 const ease = {
@@ -141,7 +141,9 @@ export function drawWinTitle(ctx, w, h, title, amount, t, scale = 1, style = 'go
   ctx.translate(w / 2, h * 0.4);
   const s = scale * (1 + Math.sin(t * 5) * 0.02);
   ctx.scale(s, s);
-  drawTitle(ctx, title, 0, 0, w * 0.13, style, { depth: 12, outline: 14 });
+  // fit long titles into ~90% of the width
+  const th = Math.min(w * 0.13, (w * 0.9) / Math.max(1, (titleWidth(title) / 100) * 1.08));
+  drawTitle(ctx, title, 0, 0, th, style, { depth: 12, outline: 14 });
   if (amount) {
     ctx.font = `900 ${Math.round(w * 0.085)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -197,6 +199,18 @@ export class GridView {
       });
     }
   }
+  // the live cell at a grid position (after the latest refill)
+  cellAt(c, r) { return this.cells.find((k) => k.col === c && k.row === r && !k.leaving && !k.pop); }
+  // swap a symbol in place with a little pop (Round On Me)
+  transform(c, r, id, now) {
+    const k = this.cellAt(c, r);
+    if (!k) return;
+    const [x, y] = this.cellCenter(c, r);
+    k.id = id; k.value = undefined; k.flash = now; k.dim = false;
+    this.particles.splash(x, y, 6, this.cw * 0.5, PALETTE.foam);
+  }
+  highlight(c, r, now) { const k = this.cellAt(c, r); if (k) k.win = now; }
+  clearMarks() { for (const k of this.cells) { k.win = 0; } }
   counts() {
     const m = {};
     for (const c of this.cells) if (!c.leaving && !c.pop) m[c.id] = (m[c.id] || 0) + 1;
@@ -223,8 +237,9 @@ export class GridView {
       const x = this.x + (c.col + 0.5) * this.cw;
       let s = 1 + (c.wobble || 0);
       if (c.win && !c.pop) s *= 1 + Math.abs(Math.sin((now - c.win) * 9)) * 0.12;
+      if (c.flash) { const u = (now - c.flash) / 0.35; if (u < 1) s *= 1 + Math.sin(u * Math.PI) * 0.25; }
       if (c.pop) { const u = (now - c.pop) / 0.3; s *= 1 + u * 0.5; ctx.globalAlpha = Math.max(0, 1 - u); }
-      else ctx.globalAlpha = c.alpha;
+      else ctx.globalAlpha = c.alpha * (c.dim ? 0.45 : 1);
       if (c.win && !c.pop) {
         ctx.fillStyle = 'rgba(244,168,29,0.22)';
         ctx.beginPath(); ctx.arc(x, c.y, size * 0.56, 0, TAU); ctx.fill();

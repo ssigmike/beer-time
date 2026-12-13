@@ -119,6 +119,8 @@ Ezek a szabályok kötelezőek a szimulátorra, a JS engine-re és a kliensre eg
 
 A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `math/REPORT.md`-ben vannak; azt a szimulátor generálja. A generálás és a nyereménykiértékelés helyességét a `math/tools/exactcheck.mjs` egzakt számítással ellenőrzi (alapjáték hit rate: 27,1308% egzakt vs. 27,1280% szimulált 400 millió pörgetésből, z = −1,3).
 
+**JS engine vs. C referencia** (`node engine/test/crosscheck.mjs`, 40 M alap + 10 M Double Draft + 2 M Beer Time buy + 0,5 M Happy Hour buy kör): minden mért érték |z| < 4 – pl. alapjáték hit 27,130% vs 27,131%, P(3/4/5+ óra) egyezik, teljes RTP 95,64% vs 95,97% (z = −1,3; a nehéz farok miatt 40 M kör ennyire szór), Beer Time buy 96,22x vs 95,99x (z = 1,4), Happy Hour buy 384,8x vs 384,3x.
+
 ## 6. Hang
 
 Minden hang élőben szintetizálva (`client/src/audio.js`, Web Audio), hangfájl nélkül. Előnézet: `client/sound.html`.
@@ -136,21 +138,28 @@ Minden hang élőben szintetizálva (`client/src/audio.js`, Web Audio), hangfáj
 - **Tumble:** a nyerők buborékként felszállnak és kipukkadnak, az újak alulról buborékolnak fel.
 - **Foam Meter:** Petra korsója telik; szintugrásnál habhullám, a szám felpattan.
 - **Big win:** a hab elönti a képernyőt, a nyeremény felirata felúszik (Big ≥ 20x, Mega ≥ 50x, Epic ≥ 100x – ugyanaz a stílus, egyre több hab).
-- **Beer Time indul:** a kakukkos órák kakukkolnak, a képernyőn „IT'S BEER TIME!”.
+- **Big win:** Max win (10 000x) külön felirat; koppintással átugorható a számlálás.
+- **Beer Time indul:** a kakukkos órák kakukkolnak, a képernyőn „BEER TIME!” (Happy Hournál „HAPPY HOUR!”), a free spinek koppintásra indulnak.
+- **This Round's On Me:** felirat, és a kijelölt mezők kőkorsóvá alakulnak.
+- **Mini Mug:** a pohárból sörív repül Petra korsójába, a szint felugrik.
 - **Last Call:** Petra harangot ráz, a Golden Capek egyenként a korsóba repülnek.
 
 ## 8. Felület (UI)
 
-- Mobil portré: felül logó + Petra a Foam Meterrel, középen a rács, alul egyenleg / tét / nyeremény és a pörgetés gomb.
-- Tét: demó kredit, lépcsők 0,20 – 100. Gombok: Double Draft kapcsoló, Buy Feature menü, paytable / súgó, hang.
-- **Kötelező:** paytable és szabályok oldal, RTP és max win kijelzése, **session idő és nettó eredmény** kijelzése (felelős játék).
+- Mobil portré (9:16, minden méretre skálázva): felül menü és hang ikon, logó, Bonus Buy gomb, Double Draft kapcsoló, Petra a Foam Meterrel; középen a rács és alatta egy üzenetsor (pl. „0.90 × x2 = 1.80”); alul egyenleg, tét (− / +), pörgetés gomb, nyeremény, súgó (i).
+- Lábléc mindig látszik: **RTP 96.00% · Max win 10,000x · Session idő · Net · DEMO**.
+- Tét: demó kredit (10 000 CR), 10 lépcső 0,20 – 100, alap 1,00. Free spin alatt a Bonus Buy és a Double Draft helyén a free spin számláló és a Golden Cap számláló áll.
+- Menü: Paytable & rules (élő értékek az aktuális téttel), Game history (utolsó 50 kör), effekt / zene kapcsoló (megjegyzi), demó kredit feltöltés.
+- **Felelős játék:** 30 percenként „Time for a break?” ablak (eltelt idő + nettó eredmény, „Keep playing” / „Take a break”). Nincs autoplay, nincs turbo.
+- Billentyűzet: Space / Enter = pörgetés, illetve továbblépés; képernyőolvasónak élő régió mondja be az eredményt.
 
 ## 9. Technika
 
-- **Kliens:** Canvas 2D, külső függőség nélkül; minden grafika kódból rajzolva.
-- **Engine:** közös JS modul a `math/config.json`-ból, kriptográfiai RNG-vel.
-- **Szerver:** Node.js (beépített modulokkal), RGS-szerű API: `/spin`, `/buy`, `/state`. A kimenetelt a szerver dönti el.
-- **Demó:** az online linken a kliens ugyanazt az engine-t futtatja helyben.
+- **Engine** (`engine/`): `engine.js` a `math/config.json`-ból dolgozik, minden kör teljes eseménynaplót ad (rács, tumble lépések, töltések, Foam Meter szintek, free spinek); `rng.js` kriptográfiai RNG (`crypto.getRandomValues`, torzításmentes `below`); `validate.js` minden kört visszajátszik és ellenőriz, mielőtt kifizetne. Pénz: egész „x100” egységek, kifizetés egész centben.
+- **Szerver** (`server/server.mjs`): Node.js 20+, csak beépített modulok. RGS-szerű API: `POST /api/session`, `GET /api/state`, `POST /api/spin` (`bet` centben, `doubleDraft`), `POST /api/buy` (`kind`), `GET /api/history`, `POST /api/reset`. A szerver dönti el a kimenetelt és vezeti az egyenleget; terhelés → döntés → ellenőrzés → jóváírás egy lépésben. Biztonsági fejlécek (CSP), 16 KB-os kéréslimit, session 6 óra.
+- **Kliens** (`client/`): Canvas 2D, külső függőség nélkül; `main.js` indítja, `backend.js` választ: szerver mód (fetch az API-ra) vagy önálló mód (ugyanaz az engine a böngészőben), `game.js` a játékmenet és animáció, `ui.js` a panelek (paytable, history, buy, reality check).
+- **Demó link:** `node client/tools/build.mjs` egyetlen önálló HTML-t készít (`client/dist/index.html`, ~140 KB, config beágyazva), ez van publikálva.
+- **Tesztek:** `node engine/test/validate.test.mjs` (88 000 kör visszajátszása + RNG χ²), `node server/test/api.test.mjs` (1218 ellenőrzés), `node engine/test/crosscheck.mjs` (JS vs. C, ~3 perc).
 - **Repó:** `github.com/ssigmike/beer-time`.
 
 ## 10. Roadmap
@@ -158,7 +167,7 @@ Minden hang élőben szintetizálva (`client/src/audio.js`, Web Audio), hangfáj
 1. ✅ **Matek** – GDD, konfiguráció, C szimulátor, hangolás, 1 milliárd pörgetéses riport.
 2. ✅ **Grafika** – v2 letisztult képregényes stílus, saját betűtípus, Petra (`client/gallery.html`).
 3. ✅ **Hang** – két saját polka és 16 effekt, szintetizálva (`client/sound.html`).
-4. ⏳ **Összerakás** – JS engine (C-vel keresztellenőrizve), Node szerver, kliens, paytable/súgó, felelős játék, publikálás.
+4. ✅ **Összerakás** – JS engine (C-vel keresztellenőrizve), Node szerver, játszható kliens, paytable/súgó, felelős játék, publikált demó.
 5. ⏳ **Csiszolás** – review, mobil tesztek, finomhangolás.
 
 ## 11. Döntésnapló
@@ -179,5 +188,12 @@ Minden hang élőben szintetizálva (`client/src/audio.js`, Web Audio), hangfáj
 | 12 | Bónusz ~1/306 pörgetésenként (nem ~1/200) | számolás | 100x buy-ár + 35% bónusz-RTP ezt adja |
 | 13 | Sávok: 8–9, 10–11, 12–14, 15+ | Claude | saját, a piacon elterjedt 3 sávtól eltér |
 | 14 | Pincérnő neve: **Petra** | Mike | |
-| 16 | Hang: élő szintézis (Web Audio), saját polka-dallamok, fájlok nélkül | Claude | nincs függőség, minden kódból |
 | 15 | Grafika v2: letisztult, képregényes cel-stílus, saját betűtípus, minimalista UI (Hacksaw-ihletésű, nem másolt) | Mike | a v1 túl „gagyi” volt |
+| 16 | Hang: élő szintézis (Web Audio), saját polka-dallamok, fájlok nélkül | Claude | nincs függőség, minden kódból |
+| 17 | Demó gazdaság: 10 000 CR kezdő egyenleg, 10 tétlépcső 0,20–100, alap 1,00, feltölthető | Claude | demó; így minden nyeremény egész cent (kifizetések 0,05x, tétek 0,20 többszörösei) |
+| 18 | Big ≥ 20x, Mega ≥ 50x, Epic ≥ 100x, Max win = 10 000x; a free spin összesítésre is | Claude | a 7. pont szerint, `config.presentation` |
+| 19 | Reality check 30 percenként (idő + nettó), „Keep playing” / „Take a break” | Claude | felelős játék |
+| 20 | Két mód: szerver mód (Node dönt, szerveren az egyenleg) és önálló demó (engine a böngészőben); a demó link az önállót használja | Claude | a publikált oldal nem érhet el saját szervert |
+| 21 | Kijelzett RTP 96,00% minden módban (`config.published`); a mért értékek a riportban | Claude | a kijelzés a célérték, nem szimulációs zaj |
+| 22 | Minden kört kifizetés előtt visszajátszva ellenőrzünk (`engine/validate.js`) | Claude | hibás vagy manipulált kör nem fizethet ki |
+| 23 | Ha a böngésző nem enged hangot, a játék némán fut tovább | Claude | böngészőszabályok (autoplay) |

@@ -1,0 +1,3039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beer Time</title>
+<meta name="claude:search" content="Playable demo of an original slot game set in a Bavarian beer hall, with a 6 by 5 grid of beer symbols, tumbling wins and a waitress whose foam mug multiplies the wins. Spin with demo credits, trigger free spins, buy the bonus or switch on a double bet mode. Similar to an online casino slot machine.">
+<meta name="theme-color" content="#0b0806">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0806; color: #f4ece0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  body { display: flex; align-items: center; justify-content: center; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
+  #app { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; max-height: 100dvh; container-type: inline-size; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #app > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #app > canvas:focus-visible { box-shadow: 0 0 0 3px #f4a81d inset; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: #a8998a; font-weight: 700; }
+  .overlay { position: absolute; inset: 0; background: rgba(8, 6, 4, 0.74); display: flex; align-items: center; justify-content: center; padding: 4cqw; z-index: 5; }
+  .overlay[hidden], .toast[hidden] { display: none; }
+  .panel { background: #1a1310; border: 2px solid #3a2a1f; border-radius: 3cqw; width: 100%; max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3cqw 4cqw; border-bottom: 1px solid #3a2a1f; }
+  .head h2 { margin: 0; font-size: max(18px, 5cqw); color: #f4a81d; line-height: 1.1; }
+  .x { font: 700 28px system-ui, sans-serif; color: #f4ece0; background: none; border: 0; min-width: 44px; min-height: 44px; cursor: pointer; }
+  .body { overflow: auto; padding: 3cqw 4cqw 5cqw; font-size: max(14px, 3.4cqw); }
+  .body h3 { color: #f4a81d; font-size: 1.05em; margin: 1.2em 0 0.3em; }
+  .body p { margin: 0.4em 0; }
+  .fine { color: #a8998a; font-size: 0.9em; }
+  button { font: inherit; }
+  button.row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; margin: 0 0 8px; background: #22190f; color: #f4ece0; border: 1px solid #3a2a1f; border-radius: 12px; font-weight: 700; cursor: pointer; }
+  button.row b { color: #f4a81d; }
+  button:focus-visible { outline: 3px solid #f4a81d; outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #2c2119; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #a8998a; font-weight: 700; font-size: 0.9em; }
+  .pays td:first-child { display: flex; align-items: center; gap: 6px; }
+  .pays td:first-child span { font-size: 0.85em; color: #c9b9a6; }
+  .meter { display: flex; flex-wrap: wrap; gap: 4px; }
+  .meter span { background: #22190f; border: 1px solid #3a2a1f; border-radius: 6px; padding: 1px 6px; font-weight: 800; color: #f4a81d; font-size: 0.9em; }
+  .icon { display: flex; gap: 10px; align-items: flex-start; }
+  .icon canvas { flex: none; }
+  .cards { display: grid; gap: 12px; margin-top: 10px; }
+  button.buy { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 14px; border: 3px solid #17110d; cursor: pointer; color: #17110d; background: #f4a81d; }
+  button.buy.happyHour { background: #8fb8ff; }
+  button.buy b { font-size: 1.3em; letter-spacing: 0.02em; }
+  button.buy strong { font-size: 1.5em; }
+  button.buy em { font-style: normal; font-weight: 700; }
+  button.buy:disabled { opacity: 0.45; cursor: not-allowed; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .actions button { min-height: 48px; padding: 10px 18px; border-radius: 999px; border: 2px solid #5a4636; background: #22190f; color: #f4ece0; font-weight: 800; cursor: pointer; }
+  .actions button.primary { background: #f4a81d; color: #17110d; border-color: #17110d; }
+  .hist td.won { color: #f4a81d; font-weight: 800; }
+  .toast { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); background: #e5372a; color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; z-index: 6; max-width: 90%; text-align: center; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<script>globalThis.BEER_CONFIG = {
+  "game": "Beer Time",
+  "mathVersion": "1.0.0",
+  "grid": { "cols": 6, "rows": 5 },
+  "symbols": [
+    { "id": "H1", "name": "Stein", "hu": "Fedeles bajor kőkorsó", "type": "pay" },
+    { "id": "H2", "name": "Keg", "hu": "Hordó", "type": "pay" },
+    { "id": "H3", "name": "Bottle", "hu": "Sörösüveg", "type": "pay" },
+    { "id": "H4", "name": "Tap", "hu": "Csap", "type": "pay" },
+    { "id": "L1", "name": "Pretzel", "hu": "Perec", "type": "pay" },
+    { "id": "L2", "name": "Hop", "hu": "Komló", "type": "pay" },
+    { "id": "L3", "name": "Barley", "hu": "Árpa", "type": "pay" },
+    { "id": "L4", "name": "Cap", "hu": "Kupak", "type": "pay" },
+    { "id": "SC", "name": "Beer Clock", "hu": "Kakukkos óra (scatter)", "type": "scatter" },
+    { "id": "MM", "name": "Mini Mug", "hu": "Mini korsó (+hab)", "type": "mug" },
+    { "id": "GC", "name": "Golden Cap", "hu": "Arany kupak", "type": "goldenCap" }
+  ],
+  "payTiers": [8, 10, 12, 15],
+  "paytable": {
+    "H1": [3, 8, 20, 60],
+    "H2": [1.5, 4, 10, 35],
+    "H3": [0.9, 2.4, 6, 22],
+    "H4": [0.6, 1.5, 4.5, 16],
+    "L1": [0.4, 0.9, 2.2, 5.5],
+    "L2": [0.3, 0.7, 1.7, 4.2],
+    "L3": [0.2, 0.45, 1.1, 2.8],
+    "L4": [0.1, 0.3, 0.85, 2.2]
+  },
+  "foamMeter": [1, 2, 3, 5, 8, 12, 20, 30, 40, 50, 60, 75, 100, 150, 200, 250],
+  "weights": {
+    "base": { "H1": 88000, "H2": 98000, "H3": 108000, "H4": 118000, "L1": 130000, "L2": 142000, "L3": 154000, "L4": 162000, "SC": 10588, "MM": 10813, "GC": 0 },
+    "hunt": { "H1": 88000, "H2": 98000, "H3": 108000, "H4": 118000, "L1": 130000, "L2": 142000, "L3": 154000, "L4": 162000, "SC": 17416, "MM": 10813, "GC": 0 },
+    "fs": { "H1": 148000, "H2": 125000, "H3": 116000, "H4": 110000, "L1": 123000, "L2": 132000, "L3": 142000, "L4": 105000, "SC": 9000, "MM": 2176, "GC": 4000 },
+    "hh": { "H1": 148000, "H2": 125000, "H3": 116000, "H4": 110000, "L1": 123000, "L2": 132000, "L3": 142000, "L4": 105000, "SC": 9000, "MM": 702, "GC": 2000 }
+  },
+  "mugValues": [1, 2, 3, 5],
+  "mugValueWeights": {
+    "base": [60, 25, 10, 5],
+    "hunt": [60, 25, 10, 5],
+    "fs": [75, 17, 6, 2],
+    "hh": [65, 22, 9, 4]
+  },
+  "roundOnMe": {
+    "chance": [1, 300],
+    "steins": [8, 9, 10, 11, 12],
+    "steinWeights": [40, 25, 17, 11, 7]
+  },
+  "scatterPays": [0, 0, 0, 2, 5, 20, 100],
+  "freeSpins": {
+    "trigger": {
+      "3": { "spins": 10, "startLevel": 0, "mode": "fs", "name": "Beer Time" },
+      "4": { "spins": 12, "startLevel": 2, "mode": "fs", "name": "Beer Time" },
+      "5": { "spins": 15, "startLevel": 3, "mode": "hh", "name": "Happy Hour" }
+    },
+    "retrigger": [0, 0, 3, 5, 5, 5, 5]
+  },
+  "buy": {
+    "beerTime": { "cost": 100, "spins": 10, "startLevel": 0, "mode": "fs" },
+    "happyHour": { "cost": 400, "spins": 15, "startLevel": 3, "mode": "hh" }
+  },
+  "doubleDraft": { "cost": 2, "mode": "hunt" },
+  "maxWin": 10000,
+  "economy": {
+    "currency": "CR",
+    "startBalance": 10000,
+    "betLevels": [0.2, 0.4, 0.6, 1, 2, 4, 10, 20, 50, 100],
+    "defaultBet": 1
+  },
+  "published": { "rtp": 96, "rtpDoubleDraft": 96, "rtpBuyBeerTime": 96, "rtpBuyHappyHour": 96, "note": "Theoretical RTP; verified by simulation, see math/REPORT.md" },
+  "presentation": { "bigWin": 20, "megaWin": 50, "epicWin": 100, "realityCheckMinutes": 30 }
+};
+globalThis.BEER_STANDALONE = true;</script>
+</head>
+<body>
+<div id="app">
+  <canvas tabindex="0" aria-label="Beer Time slot game. Press Space or Enter to spin."></canvas>
+  <div id="loading">Pouring the beer…</div>
+</div>
+<script type="module">
+// ---- client/src/art.js
+const __m2_art_js = (() => {
+// Beer Time – art v2. Bold comic look: flat two-tone cel shading, one thick ink outline,
+// limited palette, custom block lettering. Everything is drawn with Canvas 2D (no image files).
+// Symbols are designed in a 100x100 box; titles use the BLOCK font (cap height 100).
+
+const PALETTE = {
+  ink: '#17110d',
+  amber: '#f4a81d', amberShade: '#c97a0c', amberLight: '#ffd76a',
+  foam: '#fff4e0', foamShade: '#e5cfa8',
+  blue: '#2d6cdf', blueShade: '#1d4aa6', blueLight: '#8fb8ff',
+  red: '#e5372a', redShade: '#a8241a', redLight: '#ff7a5e',
+  green: '#77c043', greenShade: '#4a8a26', greenLight: '#b5e57e',
+  wood: '#b5652e', woodShade: '#7c3e19', woodLight: '#d98a4a',
+  pewter: '#c4cfd9', pewterShade: '#8494a6', pewterLight: '#eef3f7',
+  brass: '#f0be3e', brassShade: '#b98a1d', brassLight: '#ffe58f',
+  stone: '#e9e1cf', stoneShade: '#b9ad94',
+  cream: '#fbe9c6',
+  skin: '#f6c9a4', skinShade: '#d9987a',
+  hair: '#f5c853', hairShade: '#c98f2a', hairLight: '#ffe69a',
+};
+const P = PALETTE;
+const INK = P.ink;
+const BIG = 400;
+
+// ---------------------------------------------------------------- core helpers
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function rr(x, y, w, h, r) {
+  const p = new Path2D();
+  r = Math.min(r, w / 2, h / 2);
+  p.moveTo(x + r, y);
+  p.arcTo(x + w, y, x + w, y + h, r);
+  p.arcTo(x + w, y + h, x, y + h, r);
+  p.arcTo(x, y + h, x, y, r);
+  p.arcTo(x, y, x + w, y, r);
+  p.closePath();
+  return p;
+}
+const path = (d) => new Path2D(d);
+function ell(x, y, rx, ry, rot = 0) {
+  const p = new Path2D();
+  p.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  return p;
+}
+function outside(p, dx, dy) {
+  const q = new Path2D();
+  q.rect(-BIG, -BIG, BIG * 2, BIG * 2);
+  q.addPath(p, new DOMMatrix().translate(dx, dy));
+  return q;
+}
+// Two-tone cel fill: base, a light crescent (top-left) and a hard shadow crescent (bottom-right),
+// then one ink outline. Light always comes from the top left.
+function cel(ctx, p, base, shade, light, o = {}) {
+  const { s = 6, h = 3, lw = 5, rule = 'nonzero', stroke = true } = o;
+  ctx.save();
+  ctx.clip(p, rule);
+  ctx.fillStyle = base;
+  ctx.fillRect(-BIG, -BIG, BIG * 2, BIG * 2);
+  if (light) { ctx.fillStyle = light; ctx.fill(outside(p, h, h), 'evenodd'); }
+  if (shade) { ctx.fillStyle = shade; ctx.fill(outside(p, -s, -s * 1.15), 'evenodd'); }
+  ctx.restore();
+  if (stroke) ink(ctx, p, lw);
+}
+function ink(ctx, p, lw = 5) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = INK;
+  ctx.stroke(p);
+  ctx.restore();
+}
+function flat(ctx, p, color, lw = 0) {
+  ctx.fillStyle = color;
+  ctx.fill(p);
+  if (lw) ink(ctx, p, lw);
+}
+function line(ctx, d, lw = 2.5, color = INK) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = color;
+  ctx.stroke(typeof d === 'string' ? path(d) : d);
+  ctx.restore();
+}
+function seeded(seed) {
+  let s = seed >>> 0 || 1;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function makeCanvas(w, h) {
+  w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h));
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function star4(x, y, r) {
+  const p = new Path2D();
+  p.moveTo(x, y - r);
+  p.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
+  p.quadraticCurveTo(x + r * 0.18, y + r * 0.18, x, y + r);
+  p.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
+  p.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
+  p.closePath();
+  return p;
+}
+function star5(x, y, r1, r2) {
+  const p = new Path2D();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? r2 : r1;
+    p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  p.closePath();
+  return p;
+}
+
+// ---------------------------------------------------------------- BLOCK font (custom lettering)
+// Heavy condensed chamfered capitals. Each glyph: width + SVG path; counters are extra subpaths (evenodd).
+const G = {
+  A: [66, 'M0 100 V22 L20 0 H46 L66 22 V100 H40 V72 H26 V100 Z M26 26 H40 V50 H26 Z'],
+  B: [62, 'M0 0 H46 L62 16 V38 L54 48 L62 58 V84 L46 100 H0 Z M26 22 H36 V38 H26 Z M26 60 H36 V78 H26 Z'],
+  C: [58, 'M18 0 H58 V24 H28 V76 H58 V100 H18 L0 82 V18 Z'],
+  D: [62, 'M0 0 H44 L62 18 V82 L44 100 H0 Z M26 24 H36 V76 H26 Z'],
+  E: [54, 'M0 0 H54 V24 H26 V38 H48 V62 H26 V76 H54 V100 H0 Z'],
+  F: [52, 'M0 0 H52 V24 H26 V40 H46 V62 H26 V100 H0 Z'],
+  G: [62, 'M18 0 H62 V24 H28 V76 H36 V62 H32 V42 H62 V82 L44 100 H18 L0 82 V18 Z'],
+  H: [64, 'M0 0 H26 V38 H38 V0 H64 V100 H38 V62 H26 V100 H0 Z'],
+  I: [26, 'M0 0 H26 V100 H0 Z'],
+  K: [66, 'M0 0 H26 V38 L40 0 H66 L48 50 L66 100 H40 L26 62 V100 H0 Z'],
+  L: [50, 'M0 0 H26 V76 H50 V100 H0 Z'],
+  M: [86, 'M0 0 H26 L43 40 L60 0 H86 V100 H62 V46 L49 76 H37 L24 46 V100 H0 Z'],
+  N: [66, 'M0 0 H24 L44 50 V0 H66 V100 H44 L22 50 V100 H0 Z'],
+  O: [62, 'M18 0 H44 L62 18 V82 L44 100 H18 L0 82 V18 Z M26 24 H36 V76 H26 Z'],
+  P: [60, 'M0 0 H44 L60 16 V48 L44 64 H26 V100 H0 Z M26 22 H34 V42 H26 Z'],
+  R: [62, 'M0 0 H44 L60 16 V44 L50 54 L62 100 H36 L28 64 H26 V100 H0 Z M26 22 H34 V42 H26 Z'],
+  S: [58, 'M16 0 H58 V24 H26 V38 H42 L58 54 V84 L42 100 H0 V76 H32 V62 H16 L0 46 V16 Z'],
+  T: [60, 'M0 0 H60 V24 H43 V100 H17 V24 H0 Z'],
+  U: [62, 'M0 0 H26 V76 H36 V0 H62 V82 L44 100 H18 L0 82 Z'],
+  W: [92, 'M0 0 H25 L31 56 L39 20 H53 L61 56 L67 0 H92 L77 100 H55 L46 62 L37 100 H15 Z'],
+  X: [66, 'M0 0 H26 L33 30 L40 0 H66 L48 50 L66 100 H40 L33 70 L26 100 H0 L18 50 Z'],
+  Y: [64, 'M0 0 H26 L32 30 L38 0 H64 L45 54 V100 H19 V54 Z'],
+  0: [58, 'M16 0 H42 L58 16 V84 L42 100 H16 L0 84 V16 Z M24 24 H34 V76 H24 Z'],
+  1: [38, 'M10 0 H36 V100 H10 V28 H0 V12 Z'],
+  2: [58, 'M0 0 H42 L58 16 V48 L42 62 H26 V76 H58 V100 H0 V54 L16 38 H32 V24 H0 Z'],
+  3: [58, 'M0 0 H42 L58 16 V38 L50 50 L58 62 V84 L42 100 H0 V76 H32 V62 H14 V38 H32 V24 H0 Z'],
+  4: [60, 'M0 0 H24 V44 H32 V0 H56 V44 H60 V66 H56 V100 H32 V66 H0 Z'],
+  5: [58, 'M0 0 H58 V24 H26 V36 H42 L58 52 V84 L42 100 H0 V76 H32 V60 H0 Z'],
+  6: [58, 'M16 0 H58 V24 H26 V38 H42 L58 54 V84 L42 100 H16 L0 84 V16 Z M26 60 H34 V78 H26 Z'],
+  7: [56, 'M0 0 H56 V22 L36 100 H10 L30 24 H0 Z'],
+  8: [60, 'M16 0 H44 L60 16 V38 L52 50 L60 62 V84 L44 100 H16 L0 84 V62 L8 50 L0 38 V16 Z M24 22 H36 V40 H24 Z M24 60 H36 V78 H24 Z'],
+  9: [58, 'M0 100 H42 L58 84 V16 L42 0 H16 L0 16 V46 L16 62 H32 V76 H0 Z M24 22 H32 V40 H24 Z'],
+  x: [50, 'M0 30 H22 L25 46 L28 30 H50 L36 64 L50 100 H28 L25 82 L22 100 H0 L14 64 Z'],
+  '+': [50, 'M17 18 H33 V42 H50 V58 H33 V82 H17 V58 H0 V42 H17 Z'],
+  '!': [26, 'M0 0 H26 L22 70 H4 Z M0 78 H26 V100 H0 Z'],
+  "'": [18, 'M2 0 H18 L14 34 H4 Z'],
+};
+const GLYPH = {};
+for (const [k, [w, d]] of Object.entries(G)) GLYPH[k] = { w, p: new Path2D(d) };
+const TRACK = 8, SPACE = 30;
+
+function titleWidth(text) {
+  let x = 0;
+  for (const ch of text) x += ch === ' ' ? SPACE : (GLYPH[ch]?.w ?? 40) + TRACK;
+  return x - TRACK;
+}
+function titlePath(text) {
+  const p = new Path2D();
+  let x = 0;
+  for (const ch of text) {
+    if (ch === ' ') { x += SPACE; continue; }
+    const g = GLYPH[ch];
+    if (g) p.addPath(g.p, new DOMMatrix().translate(x, 0));
+    x += (g?.w ?? 40) + TRACK;
+  }
+  return p;
+}
+
+const TITLE_STYLES = {
+  gold: [P.amberLight, P.amber, P.amberShade],
+  white: ['#ffffff', '#f4efe6', '#cfc3ae'],
+  blue: [P.blueLight, P.blue, P.blueShade],
+  red: [P.redLight, P.red, P.redShade],
+  logo: [P.amberLight, P.amber, P.amberShade],
+};
+// Text in the BLOCK font, centred on (cx, cy), cap height h. Styles: logo, gold, white, blue, red.
+function drawTitle(ctx, text, cx, cy, h, style = 'gold', o = {}) {
+  const { skew = -0.08, depth = 10, outline = 13 } = o;
+  const k = h / 100, w = titleWidth(text);
+  const p = titlePath(text);
+  const [light, base, shade] = TITLE_STYLES[style] || TITLE_STYLES.gold;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(k, k);
+  ctx.transform(1, 0, skew, 1, 0, 0);
+  ctx.translate(-w / 2 - skew * 50, -50);
+  ctx.lineJoin = 'round';
+  // extrusion (solid ink block behind the letters)
+  ctx.lineWidth = outline;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = INK;
+  for (let i = depth; i > 0; i -= 2) {
+    ctx.save(); ctx.translate(i * 0.45, i); ctx.fill(p, 'evenodd'); ctx.stroke(p); ctx.restore();
+  }
+  ctx.stroke(p);
+  ctx.save();
+  ctx.clip(p, 'evenodd');
+  ctx.fillStyle = base;
+  ctx.fillRect(-BIG, -BIG, w + BIG * 2, BIG * 2);
+  ctx.fillStyle = shade;
+  ctx.fillRect(-BIG, 66, w + BIG * 2, BIG);
+  ctx.fillStyle = light;
+  ctx.fillRect(-BIG, -BIG, w + BIG * 2, BIG + 14);
+  if (style === 'logo') {
+    // foam head with drips, clipped to the letters
+    const r = seeded(text.length * 31 + 7);
+    const f = new Path2D();
+    f.moveTo(-20, -20);
+    f.lineTo(w + 20, -20);
+    f.lineTo(w + 20, 30);
+    let x = w + 20;
+    while (x > -20) {
+      const dw = 10 + r() * 14, d = r() < 0.35 ? 14 + r() * 16 : 2 + r() * 5;
+      f.quadraticCurveTo(x - dw / 2, 30 + d * 2, x - dw, 30);
+      x -= dw;
+    }
+    f.closePath();
+    ctx.fillStyle = P.foam;
+    ctx.fill(f);
+    ctx.save(); ctx.clip(f); ctx.fillStyle = P.foamShade; ctx.fill(outside(f, 0, -5), 'evenodd'); ctx.restore();
+    ctx.fillStyle = 'rgba(255,240,200,0.55)';
+    for (let i = 0; i < w / 14; i++) { ctx.beginPath(); ctx.arc(r() * w, 50 + r() * 40, 1.5 + r() * 3, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+  ctx.restore();
+  return w * k;
+}
+
+// ---------------------------------------------------------------- symbols (100 x 100)
+const SYMBOLS = {
+  // H1 – Bavarian stoneware stein with a pewter lid and cobalt band
+  H1(c) {
+    cel(c, path('M68 40 C96 36 98 84 68 82 L68 70 C84 71 84 51 68 52 Z'), P.stone, P.stoneShade, null);
+    const body = path('M22 34 H70 L68 84 Q68 92 60 92 H30 Q22 92 22 84 Z');
+    cel(c, body, P.stone, P.stoneShade, '#ffffff', { s: 9 });
+    c.save(); c.clip(body);
+    flat(c, rr(10, 52, 80, 20, 0), P.blue);
+    c.fillStyle = P.blueShade; c.fillRect(58, 52, 30, 20);
+    for (const x of [30, 46, 62]) flat(c, path(`M${x} 55 L${x + 7} 62 L${x} 69 L${x - 7} 62 Z`), '#ffffff');
+    c.restore();
+    line(c, 'M22 52 H69.3 M22 72 H68.5', 3);
+    ink(c, body, 5);
+    cel(c, path('M15 36 Q16 16 46 14 Q76 16 77 36 Z'), P.pewter, P.pewterShade, P.pewterLight, { s: 7 });
+    cel(c, rr(13, 32, 66, 8, 4), P.pewter, P.pewterShade, null, { s: 3 });
+    cel(c, path('M70 30 Q82 12 92 18 Q88 30 76 36 Z'), P.pewter, P.pewterShade, P.pewterLight, { s: 3, lw: 4.5 });
+    cel(c, ell(46, 13, 6, 4), P.pewter, P.pewterShade, null, { s: 2, lw: 4 });
+  },
+
+  // H2 – keg with iron hoops and a brass tap
+  H2(c) {
+    const body = path('M26 14 C10 32 10 68 26 88 H74 C90 68 90 32 74 14 Z');
+    cel(c, body, P.wood, P.woodShade, P.woodLight, { s: 10 });
+    c.save(); c.clip(body);
+    for (const x of [36, 50, 64]) line(c, `M${x} 14 Q${x + (x - 50) * 0.3} 50 ${x} 88`, 2.4, 'rgba(23,17,13,0.55)');
+    for (const y of [26, 74]) {
+      c.fillStyle = '#3b3f45'; c.fillRect(0, y - 5, 100, 10);
+      c.fillStyle = '#6f757d'; c.fillRect(0, y - 5, 100, 3);
+      line(c, `M0 ${y - 5} H100 M0 ${y + 5} H100`, 2.5);
+    }
+    c.restore();
+    ink(c, body, 5);
+    cel(c, ell(50, 14, 24, 6), P.woodLight, P.wood, null, { s: 2, lw: 4.5 });
+    cel(c, rr(43, 50, 14, 10, 3), P.brass, P.brassShade, P.brassLight, { s: 3, lw: 4 });
+    cel(c, path('M46 60 H54 L55 70 H45 Z'), P.brass, P.brassShade, null, { s: 2, lw: 4 });
+    cel(c, rr(47, 38, 6, 13, 2), P.red, P.redShade, null, { s: 2, lw: 3.5 });
+  },
+
+  // H3 – beer bottle with a Bavarian label
+  H3(c) {
+    const b = path('M42 14 H58 V32 C58 40 72 42 72 56 V86 Q72 93 65 93 H35 Q28 93 28 86 V56 C28 42 42 40 42 32 Z');
+    cel(c, b, '#b4561b', '#7a320c', '#e08a45', { s: 9 });
+    c.save(); c.clip(b);
+    flat(c, rr(24, 56, 52, 26, 0), P.cream);
+    c.fillStyle = P.stoneShade; c.fillRect(60, 56, 20, 26);
+    flat(c, rr(24, 56, 52, 7, 0), P.blue);
+    for (const x of [30, 42, 54, 66]) flat(c, path(`M${x} 56 L${x + 4} 59.5 L${x} 63 L${x - 4} 59.5 Z`), '#ffffff');
+    cel(c, ell(47, 73, 9, 6), P.red, P.redShade, null, { s: 2, lw: 3 });
+    c.restore();
+    line(c, 'M28 56 H72 M28 82 H72', 3);
+    ink(c, b, 5);
+    cel(c, rr(41, 22, 18, 8, 2), P.brass, P.brassShade, P.brassLight, { s: 2, lw: 4 });
+    cel(c, rr(39, 8, 22, 9, 3), P.red, P.redShade, P.redLight, { s: 3, lw: 4.5 });
+    flat(c, rr(33, 44, 4, 10, 2), 'rgba(255,255,255,0.75)');
+  },
+
+  // H4 – beer tap: Bavarian-painted handle on a brass faucet
+  H4(c) {
+    c.translate(50, 52); c.scale(1.16, 1.12); c.translate(-50, -52);
+    const handle = path('M38 48 L34 14 Q50 2 66 14 L62 48 Z');
+    cel(c, handle, P.blue, P.blueShade, P.blueLight, { s: 8 });
+    c.save(); c.clip(handle);
+    for (const [x, y] of [[44, 24], [56, 24], [50, 36], [38, 36], [62, 36]]) flat(c, path(`M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z`), '#ffffff');
+    c.restore();
+    ink(c, handle, 5);
+    cel(c, rr(36, 44, 28, 9, 3), P.brass, P.brassShade, P.brassLight, { s: 3, lw: 4.5 });
+    cel(c, rr(18, 52, 64, 16, 8), P.brass, P.brassShade, P.brassLight, { s: 6 });
+    cel(c, path('M43 66 H57 L56 80 Q50 85 44 80 Z'), P.brass, P.brassShade, P.brassLight, { s: 4, lw: 4.5 });
+    cel(c, path('M50 84 Q58 94 50 97 Q42 94 50 84 Z'), P.amber, P.amberShade, P.amberLight, { s: 3, lw: 3.5 });
+  },
+
+  // L1 – pretzel
+  L1(c) {
+    const p = path('M32 86 C39 72 45 64 50 58 C58 48 88 52 84 30 C81 10 58 10 50 30 C42 10 19 10 16 30 C12 52 42 48 50 58 C55 64 61 72 68 86');
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = INK; c.lineWidth = 24; c.stroke(p);
+    c.strokeStyle = '#8a3f12'; c.lineWidth = 15; c.stroke(p);
+    c.translate(-2, -2.4);
+    c.strokeStyle = '#c86b26'; c.lineWidth = 11; c.stroke(p);
+    c.translate(-1.5, -1.5);
+    c.strokeStyle = '#eda05a'; c.lineWidth = 3.5; c.stroke(p);
+    c.restore();
+    for (const [x, y] of [[24, 24], [34, 16], [70, 18], [80, 28], [40, 70], [60, 70], [20, 40], [82, 40]]) flat(c, rr(x - 2, y - 2, 4.4, 4.4, 1.2), '#ffffff');
+  },
+
+  // L2 – hop cone
+  L2(c) {
+    cel(c, path('M54 22 Q70 2 92 8 Q84 30 58 28 Z'), P.green, P.greenShade, P.greenLight, { s: 4, lw: 4.5 });
+    line(c, 'M58 26 Q72 16 88 10', 2, 'rgba(23,17,13,0.6)');
+    line(c, 'M50 28 Q48 18 54 12', 8);
+    line(c, 'M50 28 Q48 18 54 12', 3.5, P.greenShade);
+    const rows = [[32, [38, 50, 62], 12], [46, [32, 44, 56, 68], 12.5], [60, [34, 46, 58, 70], 12], [73, [40, 52, 64], 11], [85, [46, 58], 9]];
+    for (const [y, xs, s] of rows)
+      for (const x of xs) {
+        const sc = path(`M${x} ${y - s} C${x + s} ${y - s * 0.6} ${x + s * 0.8} ${y + s * 0.6} ${x} ${y + s} C${x - s * 0.8} ${y + s * 0.6} ${x - s} ${y - s * 0.6} ${x} ${y - s} Z`);
+        cel(c, sc, P.green, P.greenShade, P.greenLight, { s: 3.5, h: 2, lw: 4 });
+      }
+  },
+
+  // L3 – barley ear
+  L3(c) {
+    line(c, 'M50 96 Q52 70 50 34', 9);
+    line(c, 'M50 96 Q52 70 50 34', 4, P.amberShade);
+    cel(c, path('M51 82 Q72 66 86 80 Q70 88 51 88 Z'), P.amber, P.amberShade, P.amberLight, { s: 3, lw: 4 });
+    for (let i = 0; i < 6; i++) {
+      const y = 24 + i * 9, side = i % 2 ? 1 : -1;
+      line(c, `M${50 + side * 8} ${y} L${50 + side * 26} ${y - 22}`, 2.2, '#8a5a12');
+    }
+    line(c, 'M50 16 L50 0', 2.2, '#8a5a12');
+    for (let i = 0; i < 6; i++) {
+      const y = 22 + i * 9, side = i % 2 ? 1 : -1;
+      c.save();
+      c.translate(50 + side * 7.5, y + 4);
+      c.rotate(side * 0.45);
+      cel(c, ell(0, 0, 7.5, 11), P.amber, P.amberShade, P.amberLight, { s: 3, h: 1.8, lw: 4 });
+      c.restore();
+    }
+    cel(c, ell(50, 15, 6, 9), P.amber, P.amberShade, P.amberLight, { s: 3, h: 1.8, lw: 4 });
+  },
+
+  // L4 – red crown cork
+  L4(c) { crown(c, P.red, P.redShade, P.redLight, '#ffffff'); },
+
+  // SC – Beer Clock scatter (cuckoo clock)
+  SC(c) {
+    c.fillStyle = 'rgba(244,168,29,0.28)';
+    c.beginPath(); c.arc(50, 54, 50, 0, 7); c.fill();
+    line(c, 'M36 80 V88 M64 80 V88', 2.2);
+    for (const x of [36, 64]) cel(c, ell(x, 92, 4.5, 6.5), P.brass, P.brassShade, null, { s: 2, lw: 3.5 });
+    cel(c, rr(20, 34, 60, 48, 5), P.wood, P.woodShade, P.woodLight, { s: 7 });
+    cel(c, path('M6 42 L50 6 L94 42 L84 47 L50 19 L16 47 Z'), '#5e2f14', '#3d1d0b', '#8b4a24', { s: 4 });
+    for (const [x, y, a] of [[41, 12, -0.7], [59, 12, 0.7]]) { c.save(); c.translate(x, y); c.rotate(a); cel(c, ell(0, 0, 4, 8), P.green, P.greenShade, null, { s: 2, lw: 3.5 }); c.restore(); }
+    flat(c, rr(43, 23, 14, 12, 2), INK);
+    cel(c, rr(46, 27, 8, 8, 1.5), P.amber, P.amberShade, null, { s: 2, lw: 2.5 });
+    flat(c, ell(50, 26.5, 5, 2.6), P.foam, 2);
+    cel(c, ell(50, 58, 18, 18), P.cream, P.stoneShade, '#ffffff', { s: 4, lw: 4.5 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6, r1 = i % 3 ? 13.5 : 12;
+      line(c, `M${50 + Math.cos(a) * r1} ${58 + Math.sin(a) * r1} L${50 + Math.cos(a) * 15.5} ${58 + Math.sin(a) * 15.5}`, i % 3 ? 1.6 : 2.8);
+    }
+    line(c, 'M50 58 L50 45', 3.6);
+    line(c, 'M50 58 L59 62', 3.6);
+    flat(c, ell(50, 58, 2.8, 2.8), P.red);
+  },
+
+  // MM – mini glass mug; the foam carries the +value
+  MM(c, o = {}) {
+    cel(c, path('M64 48 C84 46 84 80 64 80 L64 71 C74 71 74 57 64 57 Z'), '#e6f4ff', '#9fc3dc', null, { s: 3, lw: 4.5 });
+    const glass = path('M26 40 H66 L64 86 Q64 93 57 93 H35 Q28 93 28 86 Z');
+    if (o.value === 0) {
+      // poured: an empty glass with a little foam left at the bottom
+      flat(c, glass, 'rgba(200,230,250,0.22)');
+      c.save(); c.clip(glass);
+      flat(c, rr(20, 80, 60, 20, 0), P.amber);
+      flat(c, path('M20 82 Q32 76 44 82 Q56 76 68 82 V86 H20 Z'), P.foam);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(30, 40, 6, 54);
+      c.restore();
+      ink(c, glass, 5);
+      return;
+    }
+    cel(c, glass, P.amber, P.amberShade, P.amberLight, { s: 8 });
+    c.save(); c.clip(glass);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(30, 40, 6, 54);
+    c.restore();
+    ink(c, glass, 5);
+    cel(c, path('M22 44 C14 40 18 26 30 28 C30 16 46 14 50 22 C56 12 72 16 70 28 C82 28 82 44 70 46 Z'), P.foam, P.foamShade, '#ffffff', { s: 5 });
+    const v = o.value ?? 1;
+    drawTitle(c, `+${v}`, 46, 68, 28, v >= 5 ? 'red' : v >= 3 ? 'gold' : 'white', { depth: 5, outline: 12, skew: -0.06 });
+  },
+
+  // GC – golden crown cork (free spins only)
+  GC(c) {
+    c.fillStyle = 'rgba(255,215,106,0.28)';
+    c.beginPath(); c.arc(50, 52, 50, 0, 7); c.fill();
+    crown(c, P.brass, P.brassShade, P.brassLight, '#ffffff');
+    flat(c, star4(18, 20, 9), '#ffffff', 3);
+    flat(c, star4(84, 78, 7), '#ffffff', 3);
+  },
+};
+
+function crown(c, base, shade, light, emblem) {
+  const n = 21, p = new Path2D();
+  for (let i = 0; i <= n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 37 : 42;
+    p.lineTo(50 + Math.cos(a) * r, 52 + Math.sin(a) * r);
+  }
+  p.closePath();
+  cel(c, p, base, shade, light, { s: 7 });
+  line(c, ell(50, 52, 28, 28), 3, 'rgba(23,17,13,0.35)');
+  cel(c, star5(50, 52, 18, 8), emblem, P.stoneShade, null, { s: 3, lw: 4 });
+}
+
+const SYMBOL_IDS = Object.keys(SYMBOLS);
+
+let RES = 1;
+function setArtResolution(r) { RES = Math.max(0.5, Math.min(4, r)); }
+function getArtResolution() { return RES; }
+const cache = new Map();
+function drawSymbol(ctx, id, cx, cy, size, opts = {}) {
+  const key = `${id}|${Math.round(size * RES)}|${opts.value ?? ''}`;
+  let cv = cache.get(key);
+  if (!cv) {
+    const px = size * RES, pad = Math.ceil(px * 0.1);
+    cv = makeCanvas(px + pad * 2, px + pad * 2);
+    const g = cv.getContext('2d');
+    g.translate(pad, pad);
+    g.scale(px / 100, px / 100);
+    SYMBOLS[id](g, opts);
+    cache.set(key, cv);
+  }
+  const w = cv.width / RES, h = cv.height / RES;
+  ctx.drawImage(cv, cx - w / 2, cy - h / 2, w, h);
+}
+
+// ---------------------------------------------------------------- Foam Meter mug (glass, beer level, label)
+function drawFoamMug(ctx, cx, cy, size, level01, label, t = 0) {
+  const k = size / 100;
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(k, k);
+  cel(ctx, path('M72 34 C98 30 98 82 72 78 L72 66 C86 68 86 44 72 46 Z'), '#e6f4ff', '#9fc3dc', '#ffffff', { s: 4 });
+  const glass = path('M20 20 H76 L73 88 Q73 96 65 96 H31 Q23 96 23 88 Z');
+  ctx.fillStyle = 'rgba(190,225,250,0.16)';
+  ctx.fill(glass);
+  ctx.save();
+  ctx.clip(glass);
+  const lv = Math.max(0, Math.min(1, level01));
+  const top = 92 - 70 * lv;
+  const beer = new Path2D();
+  beer.moveTo(0, 120); beer.lineTo(0, top + 7);
+  for (let x = 0; x <= 100; x += 10) beer.lineTo(x, top + 7 + Math.sin(x * 0.2 + t * 3) * 1.2);
+  beer.lineTo(100, 120); beer.closePath();
+  cel(ctx, beer, P.amber, P.amberShade, null, { s: 10, stroke: false });
+  ctx.fillStyle = 'rgba(255,240,200,0.6)';
+  for (let i = 0; i < 9; i++) {
+    const bx = 30 + ((i * 29) % 40), by = 94 - ((t * 16 + i * 17) % 60);
+    if (by > top + 10) { ctx.beginPath(); ctx.arc(bx, by, 1.2 + (i % 3) * 0.5, 0, 7); ctx.fill(); }
+  }
+  const foam = new Path2D();
+  foam.moveTo(0, top + 9);
+  for (let x = 0; x <= 100; x += 6) foam.lineTo(x, top + 1 + Math.sin(x * 0.3 + t * 3.5) * 1.8);
+  foam.lineTo(100, top + 9);
+  for (let x = 100; x >= 0; x -= 8) foam.quadraticCurveTo(x - 4, top + 12, x - 8, top + 9);
+  foam.closePath();
+  cel(ctx, foam, P.foam, P.foamShade, null, { s: 3, stroke: false });
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillRect(26, 20, 7, 76);
+  ctx.restore();
+  ink(ctx, glass, 5);
+  line(ctx, 'M22 23 H74', 2, 'rgba(255,255,255,0.7)');
+  if (lv >= 0.999) cel(ctx, path('M14 24 C6 18 12 4 24 8 C26 -4 44 -6 50 4 C58 -6 76 -2 74 10 C88 8 92 24 80 26 Z'), P.foam, P.foamShade, '#ffffff', { s: 4 });
+  drawTitle(ctx, label, 48, 58, 22, 'white', { depth: 5, outline: 14 });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- Petra
+// Waitress holding the Foam Meter mug. pose: 'idle' | 'wink' | 'cheers' | 'bell'.
+// (x, y) = top-left of her 280 x 330 box. Returns the mug centre and size in canvas units.
+// Petra's static body is cached per pose / blink / resolution; the mug, fingers and bell animate per frame.
+const PETRA_PAD = 24, PETRA_W = 340, PETRA_H = 370;
+const petraCache = new Map();
+function drawPetra(ctx, x, y, scale, { pose = 'idle', t = 0, level01 = 0, label = 'x1' } = {}) {
+  const bob = Math.sin(t * 2) * 2;
+  const raise = pose === 'cheers' ? -26 : 0;
+  const blink = (t % 4.2) > 4.05;
+  const k = scale * RES;
+  const key = `${pose}|${blink ? 1 : 0}|${Math.round(k * 100)}`;
+  let cv = petraCache.get(key);
+  if (!cv) {
+    cv = makeCanvas(PETRA_W * k, PETRA_H * k);
+    const g = cv.getContext('2d');
+    g.scale(k, k);
+    g.translate(PETRA_PAD, PETRA_PAD);
+    g.lineJoin = 'round';
+    petraBody(g, pose, blink, raise);
+    if (petraCache.size > 24) petraCache.clear();
+    petraCache.set(key, cv);
+  }
+  ctx.save();
+  ctx.translate(x, y + bob * scale);
+  ctx.scale(scale, scale);
+  ctx.drawImage(cv, -PETRA_PAD, -PETRA_PAD, PETRA_W, PETRA_H);
+  if (pose === 'bell') {
+    ctx.save(); ctx.translate(258, 100); ctx.rotate(Math.sin(t * 14) * 0.35);
+    cel(ctx, path('M-18 8 Q-18 -24 0 -26 Q18 -24 18 8 L23 15 H-23 Z'), P.brass, P.brassShade, P.brassLight, { s: 4 });
+    cel(ctx, ell(0, 19, 5, 5), P.brassShade, null, null, { lw: 3 });
+    cel(ctx, rr(-4, -40, 8, 16, 3), P.wood, P.woodShade, null, { lw: 3.5 });
+    ctx.restore();
+    cel(ctx, ell(256, 132, 12, 10), P.skin, P.skinShade, null, { s: 2, lw: 4 });
+  }
+  const mugX = 66, mugY = 214 + raise;
+  drawFoamMug(ctx, mugX, mugY, 150, level01, label, t);
+  cel(ctx, rr(mugX + 54, mugY - 8, 18, 30, 9), P.skin, P.skinShade, null, { s: 3, lw: 4.5 });
+  line(ctx, `M${mugX + 56} ${mugY + 2} H${mugX + 68} M${mugX + 56} ${mugY + 10} H${mugX + 68}`, 2.2);
+  ctx.restore();
+  return { x: x + mugX * scale, y: y + (mugY + bob) * scale, size: 150 * scale };
+}
+
+function petraBody(ctx, pose, blink, raise) {
+  // far arm (screen right): down at her side, or raised for the Last Call bell
+  if (pose !== 'bell') cel(ctx, path('M236 214 Q258 260 250 330 H222 Q228 270 210 232 Z'), P.skin, P.skinShade, null, { s: 5 });
+  braid(ctx, 238, 118, 250, 236, 8);
+  // blouse, puffed sleeves, red bodice with lacing
+  cel(ctx, path('M120 330 Q118 236 150 210 Q190 196 230 210 Q262 236 260 330 Z'), P.foam, P.foamShade, '#ffffff', { s: 8 });
+  cel(ctx, ell(144, 222, 30, 26, -0.4), P.foam, P.foamShade, '#ffffff', { s: 6 });
+  cel(ctx, ell(238, 222, 28, 25, 0.4), P.foam, P.foamShade, '#ffffff', { s: 6 });
+  cel(ctx, path('M150 330 L156 246 Q190 260 224 246 L232 330 Z'), P.red, P.redShade, P.redLight, { s: 8 });
+  line(ctx, 'M178 258 L204 274 M204 258 L178 274 M178 276 L204 292 M204 276 L178 292 M178 294 L204 310 M204 294 L178 310', 2.6, P.cream);
+  for (const yy of [258, 276, 294, 312]) { flat(ctx, ell(176, yy, 2.6, 2.6), P.pewter, 1.6); flat(ctx, ell(206, yy, 2.6, 2.6), P.pewter, 1.6); }
+  line(ctx, 'M152 246 Q190 262 228 246', 3);
+  // neck + choker with a gingerbread heart
+  cel(ctx, path('M176 150 H206 V206 Q191 214 176 206 Z'), P.skin, P.skinShade, null, { s: 5 });
+  line(ctx, 'M176 186 Q191 194 206 186', 5);
+  cel(ctx, path('M191 206 C182 198 180 190 186 188 C189 187 191 190 191 192 C191 190 193 187 196 188 C202 190 200 198 191 206 Z'), '#9b5a2c', '#6e3a17', null, { s: 2, lw: 2.6 });
+  line(ctx, 'M187 192 Q191 196 195 192', 1.4, '#ffffff');
+  headAndHair(ctx, pose, blink);
+  if (pose === 'bell') {
+    cel(ctx, path('M238 222 Q272 196 266 136 L246 134 Q248 180 222 204 Z'), P.skin, P.skinShade, null, { s: 4 });
+    cel(ctx, ell(246, 216, 26, 22, 0.5), P.foam, P.foamShade, '#ffffff', { s: 5 });
+    line(ctx, 'M238 72 Q246 60 240 50 M282 92 Q294 88 298 78 M284 112 Q296 114 302 108', 3, P.amberLight);
+  }
+  braid(ctx, 146, 122, 136, 250, 8);
+  // near arm reaching to the mug handle (screen left)
+  const mugX = 66, mugY = 214 + raise;
+  cel(ctx, path(`M150 214 Q128 236 ${mugX + 56} ${mugY + 6} L${mugX + 52} ${mugY + 26} Q140 262 168 236 Z`), P.skin, P.skinShade, null, { s: 5 });
+}
+
+function braid(ctx, x0, y0, x1, y1, n) {
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1), x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, r = 13 - u * 4;
+    cel(ctx, ell(x + (i % 2 ? 3 : -3), y, r, r * 1.05, i % 2 ? 0.5 : -0.5), P.hair, P.hairShade, P.hairLight, { s: 3, h: 2, lw: 4 });
+  }
+  const yy = y1 + 12;
+  cel(ctx, path(`M${x1} ${yy} L${x1 - 14} ${yy - 8} L${x1 - 14} ${yy + 8} Z M${x1} ${yy} L${x1 + 14} ${yy - 8} L${x1 + 14} ${yy + 8} Z`), P.blue, P.blueShade, null, { s: 2, lw: 3.5 });
+}
+
+function headAndHair(ctx, pose, blink) {
+  cel(ctx, path('M140 118 Q136 52 192 46 Q246 52 242 118 Q240 150 226 162 L156 162 Q142 150 140 118 Z'), P.hair, P.hairShade, P.hairLight, { s: 8 });
+  cel(ctx, ell(148, 116, 8, 11), P.skin, P.skinShade, null, { s: 2, lw: 4 });
+  cel(ctx, ell(234, 116, 8, 11), P.skin, P.skinShade, null, { s: 2, lw: 4 });
+  cel(ctx, path('M150 100 Q150 58 191 58 Q232 58 232 100 Q232 142 204 158 Q191 166 178 158 Q150 142 150 100 Z'), P.skin, P.skinShade, '#ffe0c6', { s: 8 });
+  cel(ctx, path('M148 98 Q150 56 192 54 Q236 56 234 98 Q220 76 196 74 Q206 82 204 92 Q184 76 160 84 Q152 90 148 98 Z'), P.hair, P.hairShade, P.hairLight, { s: 5 });
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI + (i / 8) * Math.PI, x = 191 + Math.cos(a) * 46, y = 74 + Math.sin(a) * 32;
+    cel(ctx, ell(x, y, 11, 8, a + Math.PI / 2), P.hair, P.hairShade, P.hairLight, { s: 2.5, h: 1.5, lw: 3.8 });
+  }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; cel(ctx, ell(150 + Math.cos(a) * 6, 62 + Math.sin(a) * 6, 5, 5), '#ffffff', P.stoneShade, null, { s: 1.5, lw: 2.8 }); }
+  flat(ctx, ell(150, 62, 3.4, 3.4), P.amber, 2.5);
+  ctx.fillStyle = 'rgba(240,120,110,0.45)';
+  ctx.fill(ell(166, 122, 10, 6)); ctx.fill(ell(216, 122, 10, 6));
+  ctx.fillStyle = 'rgba(150,80,40,0.55)';
+  for (const [fx, fy] of [[162, 116], [168, 119], [172, 114], [210, 116], [216, 119], [220, 114]]) ctx.fill(ell(fx, fy, 1.2, 1.2));
+  line(ctx, 'M160 90 Q170 83 180 88', 4.2);
+  line(ctx, pose === 'wink' ? 'M202 86 Q213 80 224 88' : 'M202 87 Q213 82 224 89', 4.2);
+  eye(ctx, 172, 104, blink, false);
+  eye(ctx, 212, 104, blink || pose === 'wink', pose === 'wink');
+  line(ctx, 'M193 112 Q197 120 191 122', 2.8);
+  if (pose === 'cheers' || pose === 'bell') {
+    const m = path('M174 132 Q192 128 210 132 Q206 152 192 152 Q178 152 174 132 Z');
+    flat(ctx, m, '#7a1d17');
+    ctx.save(); ctx.clip(m);
+    flat(ctx, rr(176, 128, 32, 8, 2), '#ffffff');
+    flat(ctx, ell(192, 152, 10, 7), '#e8746a');
+    ctx.restore();
+    ink(ctx, m, 4);
+  } else {
+    line(ctx, 'M176 135 Q192 144 208 132', 4);
+    line(ctx, 'M206 129 Q210 132 207 136', 3);
+  }
+}
+
+function eye(ctx, x, y, closed, wink) {
+  if (closed) {
+    line(ctx, wink ? `M${x - 9} ${y + 2} Q${x} ${y - 6} ${x + 9} ${y + 2}` : `M${x - 9} ${y} Q${x} ${y + 6} ${x + 9} ${y}`, 4);
+    return;
+  }
+  const w = path(`M${x - 10} ${y} Q${x} ${y - 12} ${x + 10} ${y} Q${x} ${y + 11} ${x - 10} ${y} Z`);
+  flat(ctx, w, '#ffffff');
+  ctx.save(); ctx.clip(w);
+  flat(ctx, ell(x + 1, y + 1, 6.5, 7), P.blue);
+  flat(ctx, ell(x + 1, y + 1, 3.2, 3.6), INK);
+  flat(ctx, ell(x - 1.5, y - 2.5, 2, 2), '#ffffff');
+  ctx.restore();
+  line(ctx, `M${x - 11} ${y + 1} Q${x} ${y - 14} ${x + 11} ${y - 1}`, 4.5);
+  line(ctx, `M${x + 9} ${y - 3} L${x + 14} ${y - 7}`, 3);
+}
+
+// ---------------------------------------------------------------- background: beer hall at night
+function drawBackground(ctx, w, h) {
+  ctx.fillStyle = '#1b130e';
+  ctx.fillRect(0, 0, w, h);
+  let g = ctx.createRadialGradient(w * 0.5, h * 0.42, 0, w * 0.5, h * 0.42, Math.max(w, h) * 0.7);
+  g.addColorStop(0, '#4a2c18'); g.addColorStop(0.55, '#2a1a10'); g.addColorStop(1, '#140d09');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  // vaulted arches
+  const aw = w / 3;
+  ctx.fillStyle = '#2c1c12';
+  for (let i = -1; i < 4; i++) {
+    const x = i * aw;
+    ctx.beginPath();
+    ctx.moveTo(x, h * 0.62);
+    ctx.lineTo(x, h * 0.18);
+    ctx.quadraticCurveTo(x + aw / 2, h * -0.02, x + aw, h * 0.18);
+    ctx.lineTo(x + aw, h * 0.62);
+    ctx.lineTo(x + aw * 0.9, h * 0.62);
+    ctx.lineTo(x + aw * 0.9, h * 0.21);
+    ctx.quadraticCurveTo(x + aw / 2, h * 0.05, x + aw * 0.1, h * 0.21);
+    ctx.lineTo(x + aw * 0.1, h * 0.62);
+    ctx.closePath();
+    ctx.fill();
+  }
+  for (let i = 0; i <= 3; i++) {
+    ctx.fillStyle = '#20150d';
+    ctx.fillRect(i * aw - aw * 0.1, h * 0.15, aw * 0.2, h * 0.6);
+    ctx.fillStyle = 'rgba(255,190,120,0.06)';
+    ctx.fillRect(i * aw - aw * 0.1, h * 0.15, aw * 0.05, h * 0.6);
+  }
+  for (const bx of [w * 0.06, w * 0.94]) banner(ctx, bx, h * 0.12, w * 0.1, h * 0.36);
+  // string lights
+  for (const [y0, sag, n] of [[h * 0.07, h * 0.06, 9], [h * 0.16, h * 0.05, 11]]) {
+    ctx.strokeStyle = '#0d0806';
+    ctx.lineWidth = Math.max(1.5, w * 0.003);
+    ctx.beginPath();
+    for (let i = 0; i <= 30; i++) { const x = (i / 30) * w; ctx.lineTo(x, y0 + Math.sin((i / 30) * Math.PI) * sag); }
+    ctx.stroke();
+    for (let i = 1; i < n; i++) {
+      const x = (i / n) * w, y = y0 + Math.sin((i / n) * Math.PI) * sag + w * 0.012, R = w * 0.06;
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, R);
+      gl.addColorStop(0, 'rgba(255,200,110,0.5)'); gl.addColorStop(1, 'rgba(255,200,110,0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(x - R, y - R, R * 2, R * 2);
+      ctx.fillStyle = '#ffe3a3';
+      ctx.beginPath(); ctx.arc(x, y, w * 0.009, 0, 7); ctx.fill();
+    }
+  }
+  // long tables with stein silhouettes
+  ctx.fillStyle = '#120b07';
+  ctx.fillRect(0, h * 0.8, w, h * 0.2);
+  ctx.fillStyle = '#1c120b';
+  ctx.fillRect(0, h * 0.78, w, h * 0.025);
+  ctx.fillStyle = grainPattern(ctx);
+  ctx.globalAlpha = 0.07;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalAlpha = 1;
+  g = ctx.createRadialGradient(w / 2, h * 0.45, Math.min(w, h) * 0.35, w / 2, h * 0.45, Math.max(w, h) * 0.8);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.65)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+function banner(ctx, cx, y, w, h) {
+  const p = new Path2D();
+  p.moveTo(cx - w / 2, y); p.lineTo(cx + w / 2, y); p.lineTo(cx + w / 2, y + h); p.lineTo(cx, y + h - w * 0.35); p.lineTo(cx - w / 2, y + h); p.closePath();
+  ctx.save();
+  ctx.clip(p);
+  ctx.fillStyle = '#d9d4c8';
+  ctx.fillRect(cx - w, y, w * 2, h);
+  const d = w / 2.5;
+  ctx.fillStyle = '#2a58b0';
+  for (let row = 0; row < h / (d / 2) + 2; row++)
+    for (let col = -1; col < 4; col++) {
+      const x = cx - w / 2 + col * d + (row % 2 ? d / 2 : 0), yy = y + row * (d / 2);
+      ctx.beginPath(); ctx.moveTo(x, yy - d / 2); ctx.lineTo(x + d / 2, yy); ctx.lineTo(x, yy + d / 2); ctx.lineTo(x - d / 2, yy); ctx.closePath(); ctx.fill();
+    }
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(cx - w, y, w * 2, h);
+  ctx.restore();
+  ctx.lineWidth = Math.max(1.5, w * 0.03); ctx.strokeStyle = '#0d0806'; ctx.stroke(p);
+}
+let grain = null;
+function grainPattern(ctx) {
+  if (!grain) {
+    const c = makeCanvas(160, 160), g = c.getContext('2d'), img = g.createImageData(160, 160), r = seeded(99);
+    for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    grain = c;
+  }
+  return ctx.createPattern(grain, 'repeat');
+}
+
+// ---------------------------------------------------------------- grid panel (no ornate frame)
+function drawGridPanel(ctx, x, y, w, h) {
+  roundRect(ctx, x, y, w, h, w * 0.03);
+  ctx.fillStyle = 'rgba(10,7,5,0.62)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,215,150,0.18)';
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,215,150,0.05)';
+  ctx.lineWidth = 1.5;
+  for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(x + (w * i) / 6, y + 10); ctx.lineTo(x + (w * i) / 6, y + h - 10); ctx.stroke(); }
+}
+
+// ---------------------------------------------------------------- logo
+const logoCache = new Map();
+function drawLogo(ctx, cx, cy, height) {
+  const key = Math.round(height * RES);
+  let cv = logoCache.get(key);
+  if (!cv) {
+    const hh = height * RES, k = hh / 100, tw = titleWidth('BEER TIME') * k;
+    cv = makeCanvas(tw * 1.12 + hh * 0.6, hh * 1.8);
+    const g = cv.getContext('2d');
+    const base = hh * 0.95;
+    drawTitle(g, 'BEER TIME', cv.width / 2, base, hh, 'logo', { depth: 12, outline: 14 });
+    logoCache.set(key, cv);
+  }
+  const w = cv.width / RES, h = cv.height / RES;
+  ctx.drawImage(cv, cx - w / 2, cy - h / 2, w, h);
+}
+
+// ---------------------------------------------------------------- UI kit (minimal, flat)
+const UI_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const UI = { bar: 'rgba(12,9,7,0.94)', label: '#9c8f82', text: '#ffffff', line: 'rgba(255,255,255,0.14)' };
+
+function drawBar(ctx, x, y, w, h) {
+  ctx.fillStyle = UI.bar;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = UI.line;
+  ctx.fillRect(x, y, w, 2);
+}
+function drawStat(ctx, x, y, label, value, { align = 'left', size = 26, color = UI.text } = {}) {
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = UI.label;
+  ctx.font = `700 ${Math.round(size * 0.55)}px ${UI_FONT}`;
+  ctx.fillText(label, x, y);
+  ctx.fillStyle = color;
+  ctx.font = `800 ${size}px ${UI_FONT}`;
+  ctx.fillText(value, x, y + size * 1.15);
+}
+function drawSpinButton(ctx, cx, cy, r, { pressed = false, disabled = false, t = 0 } = {}) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (pressed) ctx.scale(0.94, 0.94);
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = disabled ? '#6d655e' : '#f6f1ea';
+  ctx.fill();
+  ctx.lineWidth = r * 0.07; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.rotate(t);
+  ctx.strokeStyle = INK; ctx.fillStyle = INK;
+  ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
+  for (const a0 of [0.3, Math.PI + 0.3]) {
+    const a1 = a0 + Math.PI * 0.62;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.46, a0, a1); ctx.stroke();
+    // arrow head pointing along the arc direction
+    const ex = Math.cos(a1) * r * 0.46, ey = Math.sin(a1) * r * 0.46;
+    const tx = -Math.sin(a1), ty = Math.cos(a1), nx = Math.cos(a1), ny = Math.sin(a1);
+    ctx.beginPath();
+    ctx.moveTo(ex + tx * r * 0.26, ey + ty * r * 0.26);
+    ctx.lineTo(ex + nx * r * 0.19, ey + ny * r * 0.19);
+    ctx.lineTo(ex - nx * r * 0.19, ey - ny * r * 0.19);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawIconButton(ctx, cx, cy, r, icon, { active = false } = {}) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = active ? P.amber : 'rgba(255,255,255,0.06)';
+  ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = active ? P.amber : 'rgba(255,255,255,0.45)'; ctx.stroke();
+  const c = active ? INK : '#ffffff', s = r * 0.42;
+  ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = Math.max(2, r * 0.13); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (icon === 'plus' || icon === 'minus') { ctx.moveTo(-s, 0); ctx.lineTo(s, 0); if (icon === 'plus') { ctx.moveTo(0, -s); ctx.lineTo(0, s); } ctx.stroke(); }
+  else if (icon === 'menu') { for (const yy of [-s * 0.7, 0, s * 0.7]) { ctx.moveTo(-s, yy); ctx.lineTo(s, yy); } ctx.stroke(); }
+  else if (icon === 'info') { ctx.moveTo(0, -s * 0.1); ctx.lineTo(0, s * 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -s * 0.62, r * 0.09, 0, 7); ctx.fill(); }
+  else if (icon === 'mute') { ctx.moveTo(-s, -s * 0.35); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(s * 0.15, -s * 0.9); ctx.lineTo(s * 0.15, s * 0.9); ctx.lineTo(-s * 0.45, s * 0.35); ctx.lineTo(-s, s * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(s * 0.45, -s * 0.4); ctx.lineTo(s * 1.05, s * 0.4); ctx.moveTo(s * 1.05, -s * 0.4); ctx.lineTo(s * 0.45, s * 0.4); ctx.stroke(); }
+  else if (icon === 'sound') { ctx.moveTo(-s, -s * 0.35); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(s * 0.15, -s * 0.9); ctx.lineTo(s * 0.15, s * 0.9); ctx.lineTo(-s * 0.45, s * 0.35); ctx.lineTo(-s, s * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(s * 0.15, 0, s * 0.75, -0.7, 0.7); ctx.stroke(); }
+  ctx.restore();
+}
+// pill button: BONUS BUY (filled) or DOUBLE DRAFT (toggle)
+function drawPill(ctx, x, y, w, h, text, { fill = P.amber, color = INK, sub = '', toggle = null } = {}) {
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = toggle === null ? 'center' : 'left';
+  ctx.textBaseline = 'middle';
+  const tx = toggle === null ? x + w / 2 : x + h * 0.45;
+  const room = toggle === null ? w - h * 0.6 : w - h * 0.45 - h * 1.45;
+  let fs = Math.round(h * (sub ? 0.3 : 0.36));
+  ctx.font = `900 ${fs}px ${UI_FONT}`;
+  while (fs > 10 && ctx.measureText(text).width > room) { fs--; ctx.font = `900 ${fs}px ${UI_FONT}`; }
+  ctx.fillText(text, tx, y + h * (sub ? 0.38 : 0.52));
+  if (sub) { ctx.font = `700 ${Math.round(h * 0.22)}px ${UI_FONT}`; ctx.globalAlpha = 0.75; ctx.fillText(sub, tx, y + h * 0.7); ctx.globalAlpha = 1; }
+  if (toggle !== null) {
+    const sw = h * 0.95, sh = h * 0.5, sx = x + w - sw - h * 0.3, sy = y + (h - sh) / 2;
+    roundRect(ctx, sx, sy, sw, sh, sh / 2);
+    ctx.fillStyle = toggle ? P.green : 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.beginPath(); ctx.arc(toggle ? sx + sw - sh / 2 : sx + sh / 2, sy + sh / 2, sh * 0.38, 0, 7);
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+  }
+}
+// small chip: FREE SPINS 7 / 10, golden caps
+function drawChip(ctx, x, y, w, h, label, value, icon) {
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = 'rgba(12,9,7,0.85)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,215,150,0.35)'; ctx.stroke();
+  if (icon) drawSymbol(ctx, icon, x + h * 0.55, y + h / 2, h * 0.8);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left'; ctx.fillStyle = UI.label;
+  ctx.font = `800 ${Math.round(h * 0.3)}px ${UI_FONT}`;
+  ctx.fillText(label, x + (icon ? h * 1.05 : h * 0.4), y + h / 2);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff';
+  ctx.font = `900 ${Math.round(h * 0.42)}px ${UI_FONT}`;
+  ctx.fillText(value, x + w - h * 0.4, y + h / 2 + 1);
+}
+
+return { roundRect, seeded, makeCanvas, titleWidth, drawTitle, setArtResolution, getArtResolution, drawSymbol, drawFoamMug, drawPetra, drawBackground, drawGridPanel, drawLogo, drawBar, drawStat, drawSpinButton, drawIconButton, drawPill, drawChip, PALETTE, SYMBOL_IDS, UI };
+})();
+
+// ---- client/src/fx.js
+const __m3_fx_js = (() => {
+// Beer Time – visual effects: particles, bubble tumble, foam flood, shake.
+const { drawSymbol, drawTitle, titleWidth, PALETTE, roundRect } = __m2_art_js;
+
+const TAU = Math.PI * 2;
+const ease = {
+  outBack: (t) => 1 + 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2,
+  outCubic: (t) => 1 - (1 - t) ** 3,
+  inOut: (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2),
+};
+
+
+// ---------------------------------------------------------------- particles
+class Particles {
+  constructor() { this.list = []; }
+  // bubbles that pop out of a symbol
+  bubbles(x, y, n, size) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, sp = size * (0.6 + Math.random() * 1.6);
+      this.list.push({ k: 'b', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - size * 1.2, r: size * (0.05 + Math.random() * 0.1), life: 0.6 + Math.random() * 0.5, t: 0 });
+    }
+  }
+  // beer / foam droplets with gravity
+  splash(x, y, n, size, color = '#ffc23a') {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = size * (2 + Math.random() * 3);
+      this.list.push({ k: 'd', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: size * (0.04 + Math.random() * 0.06), life: 0.8 + Math.random() * 0.4, t: 0, c: color });
+    }
+  }
+  sparkles(x, y, n, size) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, sp = size * (0.5 + Math.random() * 1.5);
+      this.list.push({ k: 's', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: size * (0.06 + Math.random() * 0.08), life: 0.5 + Math.random() * 0.6, t: 0 });
+    }
+  }
+  // a stream of drops flying along a curve (mini mug pouring into the Foam Meter)
+  pour(x0, y0, x1, y1, n, size) {
+    for (let i = 0; i < n; i++) this.list.push({ k: 'p', x0, y0, x1, y1, delay: i * 0.025, r: size * (0.05 + Math.random() * 0.04), life: 0.55, t: 0, x: x0, y: y0 });
+  }
+  update(dt) {
+    for (const p of this.list) {
+      p.t += dt;
+      if (p.k === 'p') {
+        const u = Math.min(1, Math.max(0, (p.t - p.delay) / p.life));
+        p.x = p.x0 + (p.x1 - p.x0) * u;
+        p.y = p.y0 + (p.y1 - p.y0) * u - Math.sin(u * Math.PI) * Math.abs(p.x1 - p.x0) * 0.45;
+        continue;
+      }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.k === 'd') p.vy += 900 * dt;
+      if (p.k === 'b') { p.vy -= 60 * dt; p.vx *= 0.97; }
+      if (p.k === 's') { p.vx *= 0.92; p.vy *= 0.92; }
+    }
+    this.list = this.list.filter((p) => p.t < (p.k === 'p' ? p.life + p.delay : p.life));
+  }
+  draw(ctx) {
+    for (const p of this.list) {
+      const u = p.k === 'p' ? 0 : p.t / p.life;
+      if (p.k === 'b') {
+        ctx.globalAlpha = 1 - u;
+        ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = Math.max(1, p.r * 0.25);
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + u), 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fill();
+      } else if (p.k === 'd' || p.k === 'p') {
+        if (p.k === 'p' && p.t < p.delay) continue;
+        ctx.globalAlpha = p.k === 'd' ? 1 - u : 1;
+        ctx.fillStyle = p.c ?? '#ffc23a';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.35, 0, TAU); ctx.fill();
+      } else if (p.k === 's') {
+        ctx.globalAlpha = 1 - u;
+        ctx.fillStyle = '#fff6c2';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4, rr = i % 2 ? p.r * 0.3 : p.r;
+          ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr);
+        }
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---------------------------------------------------------------- screen shake
+class Shake {
+  constructor() { this.a = 0; }
+  kick(amount) { this.a = Math.max(this.a, amount); }
+  update(dt) { this.a *= Math.exp(-dt * 7); if (this.a < 0.3) this.a = 0; }
+  offset() { return this.a ? [(Math.random() - 0.5) * this.a * 2, (Math.random() - 0.5) * this.a * 2] : [0, 0]; }
+}
+
+// ---------------------------------------------------------------- foam flood (big win)
+// p: 0..1 rise progress, t: time for the wobble. Flat two-tone foam, like the rest of the art.
+function drawFoamFlood(ctx, w, h, p, t) {
+  if (p <= 0) return;
+  const e = ease.outCubic(Math.min(1, p));
+  ctx.save();
+  ctx.fillStyle = `rgba(10,7,5,${0.55 * e})`;
+  ctx.fillRect(0, 0, w, h);
+  const top = h * (1.02 - e * 0.72);
+  const edge = (y0) => {
+    const q = new Path2D();
+    q.moveTo(0, h + 10);
+    q.lineTo(0, y0);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const x0 = (i / n) * w, x1 = ((i + 1) / n) * w, bump = h * (0.035 + 0.012 * Math.sin(i * 2.1 + t * 2.6));
+      q.bezierCurveTo(x0, y0 - bump, x1, y0 - bump, x1, y0 + Math.sin(i + t * 3) * h * 0.006);
+    }
+    q.lineTo(w, h + 10);
+    q.closePath();
+    return q;
+  };
+  // beer layer behind, foam on top
+  const beer = edge(top + h * 0.05);
+  ctx.fillStyle = PALETTE.amber; ctx.fill(beer);
+  const foam = edge(top);
+  ctx.fillStyle = PALETTE.foam; ctx.fill(foam);
+  ctx.save(); ctx.clip(foam);
+  ctx.fillStyle = PALETTE.foamShade;
+  ctx.fillRect(0, top + h * 0.16, w, h);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.fillRect(0, top + h * 0.24, w, h);
+  ctx.fillStyle = PALETTE.amberShade;
+  ctx.fillRect(0, top + h * 0.5, w, h);
+  ctx.fillStyle = 'rgba(255,240,200,0.5)';
+  for (let i = 0; i < 26; i++) {
+    const bx = ((i * 97) % 100) / 100 * w, by = top + h * 0.3 + (((i * 53) - t * 40) % 100 + 100) % 100 / 100 * h * 0.5;
+    ctx.beginPath(); ctx.arc(bx, by, w * (0.006 + (i % 4) * 0.004), 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+  ctx.lineWidth = Math.max(3, w * 0.008); ctx.strokeStyle = PALETTE.ink; ctx.stroke(foam);
+  ctx.restore();
+}
+
+// Win title in the block font with a counting amount below
+function drawWinTitle(ctx, w, h, title, amount, t, scale = 1, style = 'gold') {
+  if (scale <= 0) return;
+  ctx.save();
+  ctx.translate(w / 2, h * 0.4);
+  const s = scale * (1 + Math.sin(t * 5) * 0.02);
+  ctx.scale(s, s);
+  // fit long titles into ~90% of the width
+  const th = Math.min(w * 0.13, (w * 0.9) / Math.max(1, (titleWidth(title) / 100) * 1.08));
+  drawTitle(ctx, title, 0, 0, th, style, { depth: 12, outline: 14 });
+  if (amount) {
+    ctx.font = `900 ${Math.round(w * 0.085)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = w * 0.02; ctx.strokeStyle = PALETTE.ink; ctx.strokeText(amount, 0, w * 0.15);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(amount, 0, w * 0.15);
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- tumble grid view
+// A purely visual grid: the engine (step 4) will feed it real outcomes.
+class GridView {
+  constructor(cols = 6, rows = 5) {
+    this.cols = cols; this.rows = rows;
+    this.cells = []; // {id, value, col, row, y, vy, scale, alpha, pop, win}
+    this.particles = new Particles();
+  }
+  layout(x, y, w, h) { this.x = x; this.y = y; this.w = w; this.h = h; this.cw = w / this.cols; this.ch = h / this.rows; }
+  cellCenter(c, r) { return [this.x + (c + 0.5) * this.cw, this.y + (r + 0.5) * this.ch]; }
+  // new grid rises in from below (rising bubbles)
+  setGrid(grid, now) {
+    // old symbols float up and fade
+    for (const cell of this.cells) { cell.leaving = true; cell.t0 = now; }
+    for (let c = 0; c < this.cols; c++)
+      for (let r = 0; r < this.rows; r++) {
+        const g = grid[c][r];
+        const [, ty] = this.cellCenter(c, r);
+        this.cells.push({ id: g.id, value: g.value, col: c, row: r, y: ty + this.h + (this.rows - r) * this.ch * 0.25, ty, t0: now + c * 0.06 + (this.rows - r) * 0.025, from: null, scale: 1, alpha: 1 });
+      }
+  }
+  // mark winners, then pop them
+  markWin(ids, now) { for (const cell of this.cells) if (!cell.leaving && ids.includes(cell.id)) { cell.win = now; } }
+  popWinners(now, extraIds = []) {
+    for (const cell of this.cells) {
+      if (cell.leaving || (!cell.win && !extraIds.includes(cell.id))) continue;
+      cell.pop = now;
+      const [x, y] = this.cellCenter(cell.col, cell.row);
+      this.particles.bubbles(x, y, 10, this.cw);
+      this.particles.splash(x, y, 4, this.cw * 0.5, PALETTE.foam);
+    }
+  }
+  // remaining symbols float up, new ones rise in from the bottom
+  refill(newSymbols, now) {
+    this.cells = this.cells.filter((c) => !c.pop && !c.leaving);
+    for (let c = 0; c < this.cols; c++) {
+      const col = this.cells.filter((k) => k.col === c).sort((a, b) => a.row - b.row);
+      col.forEach((k, i) => { if (k.row !== i) { k.from = k.y; k.row = i; k.ty = this.cellCenter(c, i)[1]; k.t0 = now; } });
+      const add = newSymbols[c] || [];
+      add.forEach((g, j) => {
+        const r = col.length + j;
+        const [, ty] = this.cellCenter(c, r);
+        this.cells.push({ id: g.id, value: g.value, col: c, row: r, y: this.y + this.h + this.ch * (0.6 + j * 0.5), ty, t0: now + 0.12 + j * 0.05, from: null, scale: 1, alpha: 1 });
+      });
+    }
+  }
+  // the live cell at a grid position (after the latest refill)
+  cellAt(c, r) { return this.cells.find((k) => k.col === c && k.row === r && !k.leaving && !k.pop); }
+  // swap a symbol in place with a little pop (Round On Me)
+  transform(c, r, id, now) {
+    const k = this.cellAt(c, r);
+    if (!k) return;
+    const [x, y] = this.cellCenter(c, r);
+    k.id = id; k.value = undefined; k.flash = now; k.dim = false;
+    this.particles.splash(x, y, 6, this.cw * 0.5, PALETTE.foam);
+  }
+  highlight(c, r, now) { const k = this.cellAt(c, r); if (k) k.win = now; }
+  clearMarks() { for (const k of this.cells) { k.win = 0; } }
+  counts() {
+    const m = {};
+    for (const c of this.cells) if (!c.leaving && !c.pop) m[c.id] = (m[c.id] || 0) + 1;
+    return m;
+  }
+  update(dt, now) {
+    this.particles.update(dt);
+    for (const c of this.cells) {
+      if (c.leaving) { const u = Math.max(0, now - c.t0) / 0.35; c.y -= dt * this.ch * 4 * (0.5 + u); c.alpha = Math.max(0, 1 - u); continue; }
+      const u = Math.max(0, Math.min(1, (now - c.t0) / 0.4));
+      const start = c.from ?? c.startY ?? (c.startY = c.y);
+      c.y = start + (c.ty - start) * ease.outBack(u);
+      if (u >= 1) { c.from = null; c.startY = c.ty; c.y = c.ty; }
+      c.wobble = Math.sin(now * 3 + c.col * 1.3 + c.row) * 0.02;
+    }
+    this.cells = this.cells.filter((c) => !(c.leaving && c.alpha <= 0) && !(c.pop && now - c.pop > 0.3));
+  }
+  draw(ctx, now) {
+    ctx.save();
+    roundRect(ctx, this.x, this.y, this.w, this.h, this.cw * 0.12);
+    ctx.clip();
+    const size = Math.min(this.cw, this.ch) * 0.9;
+    for (const c of this.cells) {
+      const x = this.x + (c.col + 0.5) * this.cw;
+      let s = 1 + (c.wobble || 0);
+      if (c.win && !c.pop) s *= 1 + Math.abs(Math.sin((now - c.win) * 9)) * 0.12;
+      if (c.flash) { const u = (now - c.flash) / 0.35; if (u < 1) s *= 1 + Math.sin(u * Math.PI) * 0.25; }
+      if (c.pop) { const u = (now - c.pop) / 0.3; s *= 1 + u * 0.5; ctx.globalAlpha = Math.max(0, 1 - u); }
+      else ctx.globalAlpha = c.alpha * (c.dim ? 0.45 : 1);
+      if (c.win && !c.pop) {
+        ctx.fillStyle = 'rgba(244,168,29,0.22)';
+        ctx.beginPath(); ctx.arc(x, c.y, size * 0.56, 0, TAU); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = PALETTE.amber; ctx.stroke();
+      }
+      ctx.save();
+      ctx.translate(x, c.y);
+      ctx.scale(s, s);
+      drawSymbol(ctx, c.id, 0, 0, size, { value: c.value });
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    this.particles.draw(ctx);
+  }
+}
+
+return { drawFoamFlood, drawWinTitle, Particles, Shake, GridView, ease };
+})();
+
+// ---- client/src/game.js
+const __m1_game_js = (() => {
+// Beer Time – the playable game scene: layout, input, and the animation of engine round logs.
+const { drawBackground, drawGridPanel, drawLogo, drawTitle, drawPetra, drawSpinButton, drawIconButton, drawPill, drawChip, drawBar, drawStat, setArtResolution, PALETTE } = __m2_art_js;
+const { GridView, Particles, Shake, drawFoamFlood, drawWinTitle, ease } = __m3_fx_js;
+
+const W = 720;
+const H = 1280;
+const L = {
+  grid: { x: 24, y: 360, w: 672, h: 560 },
+  petra: { x: 418, y: 22, s: 0.98 },
+  logo: { x: 222, y: 138, h: 60 },
+  buy: { x: 36, y: 214, w: 250, h: 58 },
+  dd: { x: 36, y: 282, w: 250, h: 52 },
+  fsChip: { x: 36, y: 214, w: 250, h: 52 },
+  capsChip: { x: 36, y: 276, w: 250, h: 52 },
+  menu: { x: 44, y: 44, r: 24 },
+  sound: { x: 104, y: 44, r: 24 },
+  msgY: 958,
+  barY: 1000,
+  spin: { x: 360, y: 1100, r: 68 },
+  minus: { x: 244, y: 1100, r: 32 },
+  plus: { x: 476, y: 1100, r: 32 },
+  info: { x: 652, y: 1152, r: 26 },
+};
+// a calm, non-winning grid shown before the first spin (decoration only)
+const START_GRID = [
+  ['L2', 'H3', 'L4', 'H1', 'L3'], ['L1', 'L4', 'H2', 'L3', 'H4'], ['H4', 'L3', 'L1', 'SC', 'L2'],
+  ['L3', 'H1', 'L2', 'L4', 'L1'], ['H2', 'L1', 'H4', 'L2', 'H3'], ['L4', 'L2', 'L3', 'H2', 'L1'],
+].map((col) => col.map((id) => ({ id })));
+
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const clock = () => performance.now() / 1000;
+const reduceMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// decoration-only randomness (bubbles); outcomes never use this
+let decorSeed = 12345;
+const decor = () => ((decorSeed = (decorSeed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+function money(cents) {
+  const sign = cents < 0 ? '−' : '';
+  return sign + (Math.abs(cents) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+class Game {
+  constructor({ canvas, config, backend, state, audio, ui }) {
+    this.cv = canvas;
+    this.g = canvas.getContext('2d');
+    this.cfg = config;
+    this.backend = backend;
+    this.audio = audio;
+    this.ui = ui;
+    this.meter = config.foamMeter;
+    this.lmax = this.meter.length - 1;
+    this.bets = config.economy.betLevels.map((b) => Math.round(b * 100));
+    this.betIdx = Math.max(0, this.bets.indexOf(Math.round(config.economy.defaultBet * 100)));
+    this.S = {
+      balance: state.balance, totals: state.totals, dd: false, phase: 'idle',
+      level: 0, shown: 0, roundWin: 0, msg: null, pose: 'idle', poseUntil: 0, banner: null,
+      fs: null, panel: null, floodOn: false, floodT: 0, flood: 0, big: null,
+      sessionStart: Date.now(), lastCheck: Date.now(), muted: false, pressed: null,
+    };
+    this.grid = new GridView();
+    this.grid.layout(L.grid.x, L.grid.y, L.grid.w, L.grid.h);
+    this.grid.setGrid(START_GRID, clock() - 5);
+    this.fx = new Particles();
+    this.shake = new Shake();
+    this.mug = { x: 500, y: 230, size: 147 };
+    this.tapWaiters = [];
+    this.bindInput();
+    this.resize();
+    addEventListener('resize', () => this.resize());
+    this.last = clock();
+    requestAnimationFrame(() => this.frame());
+  }
+
+  // ------------------------------------------------------------------ helpers
+  get bet() { return this.bets[this.betIdx]; }
+  costCents(kind = 'spin') {
+    if (kind === 'spin') return this.bet * (this.S.dd ? this.cfg.doubleDraft.cost : 1);
+    return Math.round(this.bet * this.cfg.buy[kind].cost);
+  }
+  cents(x100) { return (x100 * this.bet) / 100; }
+  setPose(p, secs) { this.S.pose = p; this.S.poseUntil = clock() + secs; }
+  say(text, color = '#ffffff', secs = 2.5) { this.S.msg = { text, color, until: clock() + secs }; }
+  banner(text, style = 'gold', secs = 1.6, sub = '') { this.S.banner = { text, style, sub, t0: clock(), until: clock() + secs }; }
+  setLevel(lv, sound = true) {
+    if (lv > this.S.level && sound) this.audio.sfx('meter', undefined, lv);
+    this.S.level = lv;
+  }
+  waitTap(timeout = 0) {
+    return new Promise((res) => {
+      const w = { res, timer: timeout ? setTimeout(() => this.resolveTap(w), timeout * 1000) : null };
+      this.tapWaiters.push(w);
+    });
+  }
+  resolveTap(w) {
+    const i = this.tapWaiters.indexOf(w);
+    if (i < 0) return;
+    this.tapWaiters.splice(i, 1);
+    clearTimeout(w.timer);
+    w.res();
+  }
+  tap() { const w = this.tapWaiters[0]; if (w) { this.resolveTap(w); return true; } return false; }
+
+  // ------------------------------------------------------------------ input
+  buttons() {
+    const S = this.S, idle = S.phase === 'idle';
+    const list = [
+      { id: 'menu', ...L.menu, on: true },
+      { id: 'sound', ...L.sound, on: true },
+      { id: 'info', ...L.info, on: true },
+      { id: 'spin', ...L.spin, on: idle && S.balance >= this.costCents('spin') },
+      { id: 'minus', ...L.minus, on: idle && this.betIdx > 0 },
+      { id: 'plus', ...L.plus, on: idle && this.betIdx < this.bets.length - 1 },
+    ];
+    if (!S.fs) {
+      list.push({ id: 'buy', ...L.buy, on: idle && !S.dd });
+      list.push({ id: 'dd', ...L.dd, on: idle });
+    }
+    return list;
+  }
+  hit(x, y) {
+    for (const b of this.buttons()) {
+      const inside = b.r ? (x - b.x) ** 2 + (y - b.y) ** 2 <= (b.r + 8) ** 2 : x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+      if (inside) return b;
+    }
+    return null;
+  }
+  toLogical(e) {
+    const r = this.cv.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  }
+  bindInput() {
+    this.cv.addEventListener('pointerdown', (e) => {
+      this.audio.init();
+      this.ui.unlockMusic?.();
+      if (this.ui.isOpen()) return;
+      const [x, y] = this.toLogical(e);
+      const b = this.hit(x, y);
+      if (b && b.on && ['menu', 'sound', 'info'].includes(b.id)) { this.press(b); return; }
+      if (this.tap()) return;
+      if (b && b.on) this.press(b);
+    });
+    // Touch pointerdown is not a user activation on mobile browsers: unlock (resume) audio again on release.
+    const unlock = () => { this.audio.init(); this.ui.unlockMusic?.(); };
+    for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, unlock, { passive: true });
+    addEventListener('keydown', (e) => {
+      if (this.ui.isOpen()) return;
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        this.audio.init();
+        this.ui.unlockMusic?.();
+        if (!this.tap() && this.S.phase === 'idle') this.spin();
+      }
+    });
+  }
+  press(b) {
+    this.S.pressed = { id: b.id, until: clock() + 0.15 };
+    this.audio.sfx('click');
+    const S = this.S;
+    switch (b.id) {
+      case 'spin': this.spin(); break;
+      case 'minus': this.betIdx--; break;
+      case 'plus': this.betIdx++; break;
+      case 'dd': S.dd = !S.dd; this.say(S.dd ? 'DOUBLE DRAFT ON · BET ×2' : 'DOUBLE DRAFT OFF', PALETTE.amber, 1.8); break;
+      case 'buy': this.openBuy(); break;
+      case 'info': this.ui.paytable(this.bet); break;
+      case 'menu': this.ui.menu(); break;
+      case 'sound': S.muted = !S.muted; this.audio.setMuted(S.muted); break;
+    }
+  }
+  async openBuy() {
+    const kind = await this.ui.buyMenu({ bet: this.bet, balance: this.S.balance, costs: { beerTime: this.costCents('beerTime'), happyHour: this.costCents('happyHour') } });
+    if (kind) this.buy(kind);
+  }
+
+  // ------------------------------------------------------------------ rounds
+  async spin() { return this.round('spin'); }
+  async buy(kind) { return this.round(kind); }
+  async round(kind) {
+    const S = this.S;
+    if (S.phase !== 'idle') return;
+    const cost = this.costCents(kind);
+    if (S.balance < cost) { this.say('NOT ENOUGH CREDITS', PALETTE.red); return; }
+    S.phase = 'round';
+    S.balance -= cost;
+    S.roundWin = 0;
+    S.msg = null;
+    let res;
+    try {
+      res = kind === 'spin' ? await this.backend.spin({ bet: this.bet, doubleDraft: S.dd }) : await this.backend.buy({ bet: this.bet, kind });
+    } catch (e) {
+      S.balance += cost;
+      S.phase = 'idle';
+      this.ui.toast(`Round failed: ${e.message}`);
+      return;
+    }
+    try { await this.playRound(res.round, res.win); }
+    catch (e) { console.error(e); }
+    S.balance = res.balance;
+    S.totals = res.totals;
+    S.roundWin = res.win;
+    S.phase = 'idle';
+    this.ui.announce(res.win > 0 ? `Win ${money(res.win)}. Balance ${money(res.balance)}.` : `No win. Balance ${money(res.balance)}.`);
+    this.checkReality();
+  }
+
+  async playRound(R, winCents) {
+    const S = this.S;
+    if (R.base) {
+      await this.playSpin(R.base, { fs: false });
+      if (R.scatterPay) {
+        S.roundWin += this.cents(R.scatterPay);
+        this.say(`${R.base.scatters} BEER CLOCKS PAY ${money(this.cents(R.scatterPay))}`, PALETTE.amber, 2.2);
+      }
+    }
+    if (R.freeSpins) await this.playFreeSpins(R.freeSpins, R);
+    S.roundWin = winCents;
+    const x = R.total / 100;
+    if (x >= this.cfg.presentation.bigWin || R.maxWin) await this.bigWin(winCents, R.maxWin);
+    else if (winCents > 0 && !R.freeSpins) this.say(`WIN ${money(winCents)}`, PALETTE.amber, 2.5);
+    S.level = 0;
+  }
+
+  // one spin with its whole tumble chain
+  async playSpin(sp, { fs }) {
+    const S = this.S, G = this.grid;
+    this.audio.sfx('spin');
+    S.level = sp.levelStart;
+    G.setGrid(sp.grid.map((col) => col.map((c) => ({ id: c.s, value: c.v }))), clock());
+    this.audio.sfx('land', this.audio.now + 0.25);
+    await wait(0.85);
+    if (sp.roundOnMe) {
+      this.setPose('cheers', 2.4);
+      this.banner("THIS ROUND'S ON ME!", 'gold', 1.6);
+      this.audio.sfx('cap');
+      this.audio.sfx('clink', this.audio.now + 0.2);
+      await wait(0.7);
+      for (const [c, r] of sp.roundOnMe) {
+        const [x, y] = G.cellCenter(c, r);
+        this.fx.pour(this.mug.x, this.mug.y - this.mug.size * 0.3, x, y, 8, 90);
+        await wait(0.12);
+        G.transform(c, r, 'H1', clock());
+        this.audio.sfx('pop', undefined, 0.8);
+      }
+      await wait(0.4);
+    }
+    await this.playLanding(sp.landing);
+    for (const step of sp.steps) {
+      G.clearMarks();
+      G.markWin(step.wins.map((w) => w.s), clock());
+      if (!this.S.fs || step === sp.steps[0]) this.setPose('wink', 1.2);
+      this.audio.sfx('clink', undefined, 0.14);
+      const pay = this.cents(step.pay), win = this.cents(step.win);
+      this.say(step.mult > 1 ? `${money(pay)} × x${step.mult} = ${money(win)}` : `WIN ${money(win)}`, step.mult > 1 ? PALETTE.amber : '#ffffff', 1.6);
+      S.roundWin = Math.min(S.roundWin + win, this.cents(this.cfg.maxWin * 100));
+      if (S.fs) S.fs.win += win;
+      await wait(0.65);
+      G.popWinners(clock(), ['MM', 'GC']);
+      this.audio.sfx('pops', undefined, Math.min(12, step.wins.reduce((a, w) => a + w.n, 0)));
+      this.shake.kick(reduceMotion() ? 0 : 4 + Math.min(10, step.mult / 10));
+      await wait(0.3);
+      this.setLevel(step.levelAfterWin);
+      this.fx.splash(this.mug.x, this.mug.y - this.mug.size * 0.3, 6, 40, PALETTE.foam);
+      G.refill(step.refill.map((col) => col.map((c) => ({ id: c.s, value: c.v }))), clock());
+      this.audio.sfx('land', undefined, 3);
+      await wait(0.55);
+      await this.playLanding({ pours: step.pours, caps: step.caps });
+    }
+    G.clearMarks();
+    const need = fs ? 2 : 3;
+    if (sp.scatters >= need) {
+      sp.scatterPos.forEach(([c, r], i) => {
+        G.highlight(c, r, clock());
+        const [x, y] = G.cellCenter(c, r);
+        this.fx.sparkles(x, y, 18, 60);
+        this.audio.sfx('cuckoo', this.audio.now + i * 0.3);
+      });
+      this.shake.kick(reduceMotion() ? 0 : 6);
+      await wait(0.4 + sp.scatters * 0.3);
+    }
+  }
+
+  async playLanding({ pours, caps }) {
+    const S = this.S, G = this.grid;
+    for (const p of pours) {
+      const k = G.cellAt(p.c, p.r);
+      const [x, y] = G.cellCenter(p.c, p.r);
+      this.fx.pour(x, y - 30, this.mug.x, this.mug.y - this.mug.size * 0.3, 22, 110);
+      this.audio.sfx('pour', undefined, 0.7, 0.25);
+      if (k) k.value = 0;
+      await wait(0.6);
+      this.fx.splash(this.mug.x, this.mug.y - this.mug.size * 0.35, 12, 60, PALETTE.foam);
+      this.setLevel(p.level);
+      this.setPose('wink', 0.8);
+      this.shake.kick(reduceMotion() ? 0 : 3);
+      await wait(0.2);
+    }
+    for (const cp of caps) {
+      const k = G.cellAt(cp.c, cp.r);
+      const [x, y] = G.cellCenter(cp.c, cp.r);
+      this.fx.sparkles(x, y, 14, 50);
+      this.fx.pour(x, y, L.capsChip.x + 30, L.capsChip.y + 26, 8, 70);
+      this.audio.sfx('ting', undefined, 1 + cp.total * 0.04);
+      if (k) k.dim = true;
+      await wait(0.3);
+      if (S.fs) S.fs.caps = cp.total;
+    }
+  }
+
+  async playFreeSpins(F, R) {
+    const S = this.S;
+    const happy = F.mode === 'hh';
+    S.fs = { name: happy ? 'HAPPY HOUR' : 'BEER TIME', happy, played: 0, total: F.awarded, caps: 0, win: 0 };
+    if (R.kind !== 'buy') { this.audio.beerTime(); this.setPose('cheers', 3); await wait(1.4); }
+    else { this.audio.sfx('cap'); this.audio.sfx('pour', this.audio.now + 0.1, 1.2); }
+    // intro panel: tap to start
+    S.panel = { kind: 'intro', title: happy ? 'HAPPY HOUR!' : 'BEER TIME!', style: happy ? 'blue' : 'gold', lines: [`${F.awarded} FREE SPINS`, `FOAM METER STARTS AT x${this.meter[F.startLevel]}`], hint: 'TAP TO START', t0: clock() };
+    await this.waitTap(12);
+    S.panel = null;
+    this.ui.playMusic?.('bonus');
+    S.level = F.startLevel;
+    await wait(0.4);
+    for (const sp of F.spins) {
+      S.fs.played++;
+      if (sp.lastCall) await this.lastCall(sp.lastCall);
+      await this.playSpin(sp, { fs: true });
+      if (sp.retrigger) {
+        S.fs.total += sp.retrigger;
+        this.banner(`+${sp.retrigger} FREE SPINS`, 'gold', 1.6);
+        this.setPose('cheers', 1.5);
+        this.audio.sfx('fanfare', undefined, 74);
+        await wait(1.5);
+      }
+      await wait(0.35);
+    }
+    if (F.capped) { this.banner('MAX WIN!', 'red', 2); await wait(1.5); }
+    this.ui.playMusic?.('base');
+    const x = R.total / 100;
+    if (x < this.cfg.presentation.bigWin && !R.maxWin) {
+      S.panel = { kind: 'outro', title: S.fs.name, style: happy ? 'blue' : 'gold', lines: ['TOTAL WIN', money(this.cents(F.total))], hint: 'TAP TO CONTINUE', t0: clock() };
+      this.audio.sfx('clink');
+      await this.waitTap(6);
+      S.panel = null;
+    }
+    S.fs = null;
+    S.level = 0;
+  }
+
+  async lastCall(lc) {
+    const S = this.S;
+    this.setPose('bell', 2.8);
+    this.banner('LAST CALL', 'red', 1.8, lc.caps ? `${lc.caps} GOLDEN CAP${lc.caps > 1 ? 'S' : ''} POUR IN` : 'GUARANTEED WIN');
+    this.audio.lastCall();
+    await wait(1.0);
+    for (let i = 0; i < lc.caps; i++) {
+      this.fx.pour(L.capsChip.x + 30, L.capsChip.y + 26, this.mug.x, this.mug.y - this.mug.size * 0.3, 10, 80);
+      this.fx.sparkles(L.capsChip.x + 30, L.capsChip.y + 26, 10, 40);
+      this.audio.sfx('ting', undefined, 1 + i * 0.08);
+      await wait(0.35);
+      S.fs.caps = lc.caps - i - 1;
+      this.setLevel(Math.min(this.lmax, lc.levelBefore + i + 1));
+    }
+    S.level = lc.levelAfter;
+    await wait(0.5);
+  }
+
+  async bigWin(winCents, isMax) {
+    const S = this.S, pres = this.cfg.presentation;
+    const tierOf = (c) => {
+      const x = c / this.bet;
+      return isMax && c >= winCents ? ['MAX WIN', 'red'] : x >= pres.epicWin ? ['EPIC WIN', 'red'] : x >= pres.megaWin ? ['MEGA WIN', 'blue'] : ['BIG WIN', 'gold'];
+    };
+    const xFinal = winCents / this.bet;
+    const dur = xFinal >= pres.epicWin ? 6 : xFinal >= pres.megaWin ? 4.5 : 3;
+    S.floodOn = true; S.floodT = clock();
+    this.setPose('cheers', dur + 3);
+    this.audio.bigWin();
+    this.shake.kick(reduceMotion() ? 0 : 14);
+    const t0 = clock();
+    let skipped = false;
+    this.waitTap().then(() => { skipped = true; });
+    while (!skipped && clock() - t0 < dur) {
+      const amt = Math.round(winCents * ease.inOut(Math.min(1, (clock() - t0) / dur)));
+      S.big = { amount: amt, tier: tierOf(amt) };
+      if (!reduceMotion() && decor() < 0.3) this.fx.bubbles(decor() * W, H * (0.5 + decor() * 0.4), 3, 60);
+      await wait(0.05);
+    }
+    if (!skipped) this.tap();
+    S.big = { amount: winCents, tier: tierOf(winCents) };
+    await this.waitTap(5);
+    S.floodOn = false; S.floodT = clock(); S.big = null;
+    await wait(0.4);
+  }
+
+  checkReality() {
+    const mins = this.cfg.presentation.realityCheckMinutes;
+    if (Date.now() - this.S.lastCheck < mins * 60000) return;
+    this.S.lastCheck = Date.now();
+    this.ui.realityCheck({ minutes: Math.round((Date.now() - this.S.sessionStart) / 60000), net: this.S.totals.net });
+  }
+
+  // ------------------------------------------------------------------ rendering
+  resize() {
+    const r = this.cv.getBoundingClientRect();
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    this.cv.width = Math.round(r.width * dpr);
+    this.cv.height = Math.round(r.height * dpr);
+    this.scale = (r.width / W) * dpr;
+    setArtResolution(this.scale);
+    const b = document.createElement('canvas');
+    b.width = this.cv.width; b.height = this.cv.height;
+    const g = b.getContext('2d');
+    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    drawBackground(g, W, H);
+    drawLogo(g, L.logo.x, L.logo.y, L.logo.h);
+    drawGridPanel(g, L.grid.x, L.grid.y, L.grid.w, L.grid.h);
+    drawBar(g, 0, L.barY, W, H - L.barY);
+    this.bg = b;
+  }
+
+  frame() {
+    requestAnimationFrame(() => this.frame());
+    const t = clock(), dt = Math.min(0.05, t - this.last);
+    this.last = t;
+    const S = this.S, g = this.g;
+    this.grid.update(dt, t);
+    this.fx.update(dt);
+    this.shake.update(dt);
+    S.shown += (S.level - S.shown) * Math.min(1, dt * 6);
+    S.flood = S.floodOn ? Math.min(1, (t - S.floodT) / 1.4) : Math.max(0, S.flood - dt * 1.5);
+    if (t > S.poseUntil) S.pose = 'idle';
+
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.cv.width, this.cv.height);
+    const [ox, oy] = this.shake.offset();
+    g.setTransform(this.scale, 0, 0, this.scale, ox * this.scale, oy * this.scale);
+    g.drawImage(this.bg, 0, 0, W, H);
+    const pressed = (id) => S.pressed && S.pressed.id === id && t < S.pressed.until;
+    const btn = Object.fromEntries(this.buttons().map((b) => [b.id, b]));
+
+    drawIconButton(g, L.menu.x, L.menu.y, L.menu.r, 'menu');
+    drawIconButton(g, L.sound.x, L.sound.y, L.sound.r, S.muted ? 'mute' : 'sound', { active: S.muted });
+    if (S.fs) {
+      const f = S.fs;
+      drawChip(g, L.fsChip.x, L.fsChip.y, L.fsChip.w, L.fsChip.h, f.happy ? 'HAPPY HOUR' : 'FREE SPINS', `${f.played} / ${f.total}`);
+      drawChip(g, L.capsChip.x, L.capsChip.y, L.capsChip.w, L.capsChip.h, 'GOLDEN CAPS', String(f.caps), 'GC');
+    } else {
+      g.globalAlpha = btn.buy?.on ? 1 : 0.45;
+      drawPill(g, L.buy.x, L.buy.y, L.buy.w, L.buy.h, 'BONUS BUY', { sub: S.dd ? 'off with Double Draft' : `from ${money(this.costCents('beerTime'))}` });
+      g.globalAlpha = btn.dd?.on ? 1 : 0.6;
+      drawPill(g, L.dd.x, L.dd.y, L.dd.w, L.dd.h, 'DOUBLE DRAFT', { fill: '#2b211b', color: '#ffffff', toggle: S.dd });
+      g.globalAlpha = 1;
+    }
+    const lvl = Math.max(0, Math.min(this.lmax, Math.round(S.shown)));
+    this.mug = drawPetra(g, L.petra.x, L.petra.y, L.petra.s, { pose: S.pose, t, level01: (S.shown + 1) / this.meter.length, label: `x${this.meter[lvl]}` });
+
+    this.grid.draw(g, t);
+    this.fx.draw(g);
+
+    // message line between the grid and the bar
+    if (S.msg && t < S.msg.until) {
+      g.globalAlpha = Math.min(1, (S.msg.until - t) * 3);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '900 32px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+      g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = PALETTE.ink;
+      g.strokeText(S.msg.text, W / 2, L.msgY);
+      g.fillStyle = S.msg.color; g.fillText(S.msg.text, W / 2, L.msgY);
+      g.globalAlpha = 1;
+    }
+
+    // bottom bar
+    drawStat(g, 36, 1050, 'BALANCE', money(S.balance));
+    drawStat(g, 36, 1130, S.dd ? 'BET ×2 (DOUBLE DRAFT)' : 'BET', money(this.bet), { color: S.dd ? PALETTE.amber : '#ffffff' });
+    drawStat(g, 684, 1050, S.fs ? 'FREE SPINS WIN' : 'WIN', money(S.roundWin), { align: 'right', color: S.roundWin > 0 ? PALETTE.amber : '#ffffff' });
+    g.globalAlpha = btn.minus.on ? 1 : 0.35;
+    drawIconButton(g, L.minus.x, L.minus.y, L.minus.r, 'minus', { active: pressed('minus') });
+    g.globalAlpha = btn.plus.on ? 1 : 0.35;
+    drawIconButton(g, L.plus.x, L.plus.y, L.plus.r, 'plus', { active: pressed('plus') });
+    g.globalAlpha = 1;
+    drawSpinButton(g, L.spin.x, L.spin.y, L.spin.r, { pressed: pressed('spin') || S.phase !== 'idle', disabled: S.phase === 'idle' && !btn.spin.on, t: S.phase !== 'idle' ? t * 5 : 0 });
+    drawIconButton(g, L.info.x, L.info.y, L.info.r, 'info');
+    const secs = Math.floor((Date.now() - S.sessionStart) / 1000);
+    const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    g.fillStyle = '#8c7f73'; g.font = '600 16px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText(`RTP ${this.cfg.published.rtp.toFixed(2)}%  ·  Max win ${this.cfg.maxWin.toLocaleString('en-US')}x  ·  Session ${time}  ·  Net ${money(S.totals.net)}  ·  DEMO`, W / 2, 1244);
+
+    // banners, panels, big win
+    if (S.banner && t < S.banner.until) {
+      const u = t - S.banner.t0;
+      drawWinTitle(g, W, H * 1.14, S.banner.text, '', t, Math.min(1, u * 5) * 0.85, S.banner.style);
+      if (S.banner.sub) {
+        g.font = '900 30px system-ui, sans-serif'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = PALETTE.ink;
+        g.strokeText(S.banner.sub, W / 2, H * 0.53); g.fillStyle = '#ffffff'; g.fillText(S.banner.sub, W / 2, H * 0.53);
+      }
+    }
+    if (S.panel) this.drawPanel(g, S.panel, t);
+    drawFoamFlood(g, W, H, S.flood, t);
+    if (S.big && S.flood > 0.4) drawWinTitle(g, W, H, S.big.tier[0], money(S.big.amount), t, Math.min(1, (S.flood - 0.4) * 2.5), S.big.tier[1]);
+    if (S.big && S.flood > 0.9 && this.tapWaiters.length) {
+      g.font = '800 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(23,17,13,0.75)';
+      g.fillText('TAP TO CONTINUE', W / 2, H * 0.62);
+    }
+  }
+
+  drawPanel(g, p, t) {
+    g.fillStyle = 'rgba(10,7,5,0.78)';
+    g.fillRect(0, 0, W, H);
+    const k = Math.min(1, (t - p.t0) * 4);
+    g.save();
+    g.translate(W / 2, H * 0.42);
+    g.scale(0.8 + 0.2 * ease.outBack(k), 0.8 + 0.2 * ease.outBack(k));
+    drawTitle(g, p.title, 0, -110, 92, p.style, { depth: 12, outline: 14 });
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    p.lines.forEach((line, i) => {
+      const big = p.kind === 'outro' && i === 1;
+      g.font = `900 ${big ? 64 : 34}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+      g.lineJoin = 'round'; g.lineWidth = big ? 10 : 7; g.strokeStyle = PALETTE.ink;
+      const y = 10 + i * (p.kind === 'outro' ? 80 : 56);
+      g.strokeText(line, 0, y);
+      g.fillStyle = big ? PALETTE.amber : '#ffffff';
+      g.fillText(line, 0, y);
+    });
+    g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4);
+    g.font = '800 26px system-ui, sans-serif';
+    g.fillStyle = '#ffffff';
+    g.fillText(p.hint, 0, 230);
+    g.globalAlpha = 1;
+    g.restore();
+  }
+}
+
+return { money, W, H, Game };
+})();
+
+// ---- client/src/ui.js
+const __m4_ui_js = (() => {
+// Beer Time – HTML overlays on top of the game canvas: menu, paytable & rules, bonus buy,
+// history, reality check, toasts and the screen reader live region.
+const { drawSymbol, setArtResolution, getArtResolution } = __m2_art_js;
+const { money } = __m1_game_js;
+
+const NAMES = { H1: 'Stein', H2: 'Keg', H3: 'Bottle', H4: 'Tap', L1: 'Pretzel', L2: 'Hop', L3: 'Barley', L4: 'Cap', SC: 'Beer Clock', MM: 'Mini Mug', GC: 'Golden Cap' };
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+function symbolCanvas(id, size = 44, value) {
+  const dpr = Math.min(3, devicePixelRatio || 1);
+  const c = el('canvas', { width: size * dpr, height: size * dpr, role: 'img', 'aria-label': NAMES[id] });
+  c.style.width = `${size}px`; c.style.height = `${size}px`;
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const prev = getArtResolution();
+  setArtResolution(dpr);
+  drawSymbol(g, id, size / 2, size / 2, size * 0.92, { value });
+  setArtResolution(prev);
+  return c;
+}
+
+class UI {
+  constructor(root, { config, audio, backend }) {
+    this.root = root;
+    this.cfg = config;
+    this.audio = audio;
+    this.backend = backend;
+    this.settings = { sfx: true, music: true };
+    try { Object.assign(this.settings, JSON.parse(localStorage.getItem('beertime.settings') || '{}')); } catch {}
+    this.track = 'base';
+    this.layer = el('div', { class: 'overlay', hidden: true, role: 'dialog', 'aria-modal': 'true', onclick: (e) => { if (e.target === this.layer && this.dismissable) this.close(); } });
+    this.live = el('div', { class: 'sr-only', 'aria-live': 'polite' });
+    this.toastEl = el('div', { class: 'toast', role: 'status', hidden: true });
+    root.append(this.layer, this.live, this.toastEl);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen() && this.dismissable) this.close(); });
+    this.onReset = null;
+  }
+  save() { try { localStorage.setItem('beertime.settings', JSON.stringify(this.settings)); } catch {} }
+  isOpen() { return !this.layer.hidden; }
+  open(title, body, { dismissable = true, onClose = null } = {}) {
+    this.dismissable = dismissable;
+    this.onClose = onClose;
+    const close = dismissable ? el('button', { class: 'x', 'aria-label': 'Close', onclick: () => this.close() }, '×') : null;
+    const panel = el('div', { class: 'panel' }, el('div', { class: 'head' }, el('h2', {}, title), close), el('div', { class: 'body' }, body));
+    this.layer.replaceChildren(panel);
+    this.layer.hidden = false;
+    this.layer.setAttribute('aria-label', title);
+    (panel.querySelector('.body button') || close)?.focus();
+  }
+  close(result) {
+    if (!this.isOpen()) return;
+    this.layer.hidden = true;
+    this.layer.replaceChildren();
+    const cb = this.onClose;
+    this.onClose = null;
+    cb?.(result);
+    this.root.querySelector('canvas')?.focus();
+  }
+  announce(msg) { this.live.textContent = msg; }
+  toast(msg) {
+    this.toastEl.textContent = msg;
+    this.toastEl.hidden = false;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => { this.toastEl.hidden = true; }, 3500);
+  }
+
+  // ------------------------------------------------------------------ sound settings
+  applySound() {
+    if (!this.audio.ready) return;
+    this.audio.setSfxVolume(this.settings.sfx ? 0.9 : 0);
+    if (this.settings.music) this.audio.playMusic(this.track); else this.audio.stopMusic();
+  }
+  unlockMusic() { if (!this.unlocked) { this.unlocked = true; this.audio.init(); this.applySound(); } }
+  playMusic(name) { this.track = name; if (this.unlocked && this.settings.music) this.audio.playMusic(name); }
+
+  // ------------------------------------------------------------------ panels
+  menu() {
+    const toggle = (key, label) => el('button', { class: 'row', 'aria-pressed': String(this.settings[key]), onclick: (e) => {
+      this.settings[key] = !this.settings[key];
+      this.save();
+      this.audio.init();
+      this.applySound();
+      e.currentTarget.setAttribute('aria-pressed', String(this.settings[key]));
+      e.currentTarget.lastChild.textContent = this.settings[key] ? 'On' : 'Off';
+    } }, el('span', {}, label), el('b', {}, this.settings[key] ? 'On' : 'Off'));
+    this.open('Menu', [
+      el('button', { class: 'row', onclick: () => this.paytable(this.getBet ? this.getBet() : 100) }, el('span', {}, 'Paytable & rules'), el('b', {}, '›')),
+      el('button', { class: 'row', onclick: () => this.history() }, el('span', {}, 'Game history'), el('b', {}, '›')),
+      toggle('sfx', 'Sound effects'),
+      toggle('music', 'Music'),
+      el('button', { class: 'row', onclick: async () => { const s = await this.backend.reset(); this.onReset?.(s); this.close(); this.toast('Demo credits refilled'); } }, el('span', {}, 'Refill demo credits'), el('b', {}, '↻')),
+      el('p', { class: 'fine' }, `Demo game · credits have no cash value · ${this.backend.kind === 'server' ? 'outcomes decided by the game server' : 'outcomes decided in this browser (Web Crypto)'}`),
+    ]);
+  }
+
+  paytable(bet) {
+    const C = this.cfg, pay = (v) => money(Math.round(v * bet));
+    const tiers = C.payTiers.map((t, i) => (i < C.payTiers.length - 1 ? `${t}–${C.payTiers[i + 1] - 1}` : `${t}+`));
+    const table = el('table', { class: 'pays' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Symbol'), tiers.map((t) => el('th', {}, t)))),
+      el('tbody', {}, ['H1', 'H2', 'H3', 'H4', 'L1', 'L2', 'L3', 'L4'].map((id) =>
+        el('tr', {}, el('td', {}, symbolCanvas(id), el('span', {}, NAMES[id])), C.paytable[id].map((v) => el('td', {}, pay(v)))))));
+    const meter = el('p', { class: 'meter' }, C.foamMeter.map((m) => el('span', {}, `x${m}`)));
+    const sc = C.scatterPays, fs = C.freeSpins.trigger, P = C.published;
+    const sec = (title, ...kids) => el('section', {}, el('h3', {}, title), ...kids);
+    const withIcon = (id, ...text) => el('p', { class: 'icon' }, symbolCanvas(id, 40, id === 'MM' ? 2 : undefined), el('span', {}, ...text));
+    this.open('Paytable & rules', [
+      el('p', { class: 'fine' }, `Values for the current bet of ${money(bet)}. 8 or more of the same symbol anywhere on the 6×5 grid pays; wins of different symbols add up.`),
+      table,
+      sec('Tumble', el('p', {}, 'Winning symbols pop like bubbles, the rest float up and new symbols rise from below. This repeats as long as there are wins.')),
+      sec('Foam Meter', el('p', {}, "Petra's mug multiplies every win. After each winning tumble it rises one step:"), meter,
+        el('p', {}, 'In the base game it starts at x1 on every spin. In free spins it is kept from spin to spin.')),
+      sec('Special symbols',
+        withIcon('MM', el('b', {}, 'Mini Mug'), ' pours +1, +2, +3 or +5 steps into the Foam Meter when it lands.'),
+        withIcon('SC', el('b', {}, 'Beer Clock'), ` – at most one per column. 3 clocks pay ${sc[3]}x and award ${fs['3'].spins} free spins from x${C.foamMeter[fs['3'].startLevel]}. 4 clocks pay ${sc[4]}x: ${fs['4'].spins} free spins from x${C.foamMeter[fs['4'].startLevel]}. 5 clocks pay ${sc[5]}x, 6 clocks ${sc[6]}x: Happy Hour, ${fs['5'].spins} free spins from x${C.foamMeter[fs['5'].startLevel]}.`),
+        withIcon('GC', el('b', {}, 'Golden Cap'), ' – free spins only. Collected when it lands; at Last Call each cap adds +1 step to the Foam Meter.')),
+      sec("This Round's On Me", el('p', {}, `About once every ${C.roundOnMe.chance[1] / C.roundOnMe.chance[0]} spins Petra serves ${Math.min(...C.roundOnMe.steins)}–${Math.max(...C.roundOnMe.steins)} Steins onto the grid before it pays: a guaranteed win.`)),
+      sec('Free spins', el('p', {}, `During free spins 2 Beer Clocks add +${C.freeSpins.retrigger[2]} spins and 3 or more add +${C.freeSpins.retrigger[3]}. The final spin is the Last Call: all Golden Caps pour into the Foam Meter, no clocks can land and the spin always wins.`)),
+      sec('Double Draft', el('p', {}, `Doubles the bet (x${C.doubleDraft.cost}); Beer Clocks land more often, so the bonus comes about 3.8 times as often. Bonus Buy is not available while it is on.`)),
+      sec('Bonus Buy', el('p', {}, `Beer Time: ${C.buy.beerTime.spins} free spins from x${C.foamMeter[C.buy.beerTime.startLevel]} for ${C.buy.beerTime.cost}x the bet. Happy Hour: ${C.buy.happyHour.spins} free spins from x${C.foamMeter[C.buy.happyHour.startLevel]} for ${C.buy.happyHour.cost}x the bet.`)),
+      sec('Max win and return to player', el('p', {}, `The maximum win is ${C.maxWin.toLocaleString('en-US')}x the bet per round; when it is reached the round ends. Theoretical RTP: base game ${P.rtp.toFixed(2)}%, Double Draft ${P.rtpDoubleDraft.toFixed(2)}%, Beer Time buy ${P.rtpBuyBeerTime.toFixed(2)}%, Happy Hour buy ${P.rtpBuyHappyHour.toFixed(2)}%. Volatility: medium–high.`)),
+      el('p', { class: 'fine' }, 'Malfunction voids all pays and plays. This is a demo: credits have no cash value. Play responsibly – take breaks and set limits.'),
+    ]);
+  }
+
+  buyMenu({ bet, balance, costs }) {
+    return new Promise((resolve) => {
+      const C = this.cfg;
+      const card = (kind, title, desc) => {
+        const cost = costs[kind], can = balance >= cost;
+        return el('button', { class: `buy ${kind}`, disabled: !can, onclick: () => this.confirmBuy(kind, title, cost, resolve) },
+          el('b', {}, title), el('span', {}, desc), el('strong', {}, money(cost)), can ? null : el('em', {}, 'Not enough credits'));
+      };
+      this.open('Bonus Buy', [
+        el('p', { class: 'fine' }, `Bet ${money(bet)} · Balance ${money(balance)}`),
+        el('div', { class: 'cards' },
+          card('beerTime', 'BEER TIME', `${C.buy.beerTime.spins} free spins · Foam Meter from x${C.foamMeter[C.buy.beerTime.startLevel]}`),
+          card('happyHour', 'HAPPY HOUR', `${C.buy.happyHour.spins} free spins · Foam Meter from x${C.foamMeter[C.buy.happyHour.startLevel]}`)),
+      ], { onClose: () => resolve(null) });
+    });
+  }
+  confirmBuy(kind, title, cost, resolve) {
+    this.open(`Buy ${title}?`, [
+      el('p', {}, `This costs ${money(cost)} credits.`),
+      el('div', { class: 'actions' },
+        el('button', { class: 'primary', onclick: () => { this.onClose = null; this.close(); resolve(kind); } }, `Buy for ${money(cost)}`),
+        el('button', { onclick: () => this.close() }, 'Cancel')),
+    ], { onClose: () => resolve(null) });
+  }
+
+  async history() {
+    const list = await this.backend.history();
+    const label = { spin: 'Spin', doubleDraft: 'Double Draft', 'buy:beerTime': 'Buy Beer Time', 'buy:happyHour': 'Buy Happy Hour' };
+    this.open('Game history', list.length ? el('table', { class: 'hist' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Time'), el('th', {}, 'Game'), el('th', {}, 'Cost'), el('th', {}, 'Win'))),
+      el('tbody', {}, list.slice(0, 30).map((h) => el('tr', {},
+        el('td', {}, new Date(h.time).toLocaleTimeString()),
+        el('td', {}, label[h.kind] ?? h.kind, h.freeSpins ? ` · ${h.freeSpins} FS` : ''),
+        el('td', {}, money(h.cost)),
+        el('td', { class: h.win > 0 ? 'won' : '' }, money(h.win))))))
+      : el('p', {}, 'No rounds played yet.'));
+  }
+
+  realityCheck({ minutes, net }) {
+    return new Promise((resolve) => {
+      this.open('Time for a break?', [
+        el('p', {}, `You have been playing for ${minutes} minutes. Your net result this session is ${money(net)} credits.`),
+        el('div', { class: 'actions' },
+          el('button', { class: 'primary', onclick: () => { this.onClose = null; this.close(); resolve('continue'); } }, 'Keep playing'),
+          el('button', { onclick: () => { this.onClose = null; this.close(); this.paused(); resolve('pause'); } }, 'Take a break')),
+      ], { dismissable: false });
+    });
+  }
+  paused() {
+    this.open('Paused', [el('p', {}, 'The game is paused. Come back whenever you like.'), el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: () => this.close() }, 'Resume'))], { dismissable: false });
+  }
+}
+
+return { UI };
+})();
+
+// ---- client/src/audio.js
+const __m5_audio_js = (() => {
+// Beer Time – all music and sound effects, synthesised live with the Web Audio API (no audio files).
+// Two original polkas (base game + bonus) and a set of realistic-ish beer hall effects.
+// Works with a normal AudioContext or an OfflineAudioContext (for testing / rendering).
+
+const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+
+class BeerAudio {
+  constructor(ctx = null) {
+    this.ctx = ctx;
+    this.ready = false;
+    this.music = null;
+    this.musicVolume = 0.55;
+    this.sfxVolume = 0.9;
+    this.muted = false;
+  }
+
+  // Must be called from a user gesture in browsers (autoplay rules). Never throws: if the
+  // browser refuses audio, the game simply stays silent.
+  init() {
+    if (this.failed) return this;
+    try { return this.setup(); } catch (e) { this.failed = true; this.ready = false; console.warn('Audio unavailable:', e && e.message); return this; }
+  }
+
+  setup() {
+    if (this.ready) {
+      if (this.ctx.state === 'suspended' && typeof OfflineAudioContext !== 'undefined' && !(this.ctx instanceof OfflineAudioContext)) this.ctx.resume().catch(() => {});
+      return this;
+    }
+    const C = (this.ctx ??= new (window.AudioContext || window.webkitAudioContext)());
+    this.master = C.createGain();
+    this.master.gain.value = 0.9;
+    const comp = C.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    this.master.connect(comp).connect(C.destination);
+    this.musicBus = C.createGain(); this.musicBus.gain.value = this.musicVolume;
+    this.sfxBus = C.createGain(); this.sfxBus.gain.value = this.sfxVolume;
+    this.musicBus.connect(this.master);
+    this.sfxBus.connect(this.master);
+    // small beer hall room reverb
+    this.reverb = C.createConvolver();
+    this.reverb.buffer = this.impulse(1.3, 3.2);
+    const wet = C.createGain(); wet.gain.value = 0.22;
+    this.reverb.connect(wet).connect(this.master);
+    this.musicSend = C.createGain(); this.musicSend.gain.value = 0.35; this.musicBus.connect(this.musicSend).connect(this.reverb);
+    this.sfxSend = C.createGain(); this.sfxSend.gain.value = 0.25; this.sfxBus.connect(this.sfxSend).connect(this.reverb);
+    // shared white noise
+    const n = C.sampleRate * 2;
+    this.noiseBuf = C.createBuffer(1, n, C.sampleRate);
+    const d = this.noiseBuf.getChannelData(0);
+    let s = 12345;
+    for (let i = 0; i < n; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }
+    this.ready = true;
+    return this;
+  }
+  get now() { return this.ctx ? this.ctx.currentTime : 0; }
+  setMuted(m) { this.muted = m; this.master?.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.05); }
+  setMusicVolume(v) { this.musicVolume = v; this.musicBus?.gain.setTargetAtTime(v, this.now, 0.05); }
+  setSfxVolume(v) { this.sfxVolume = v; this.sfxBus?.gain.setTargetAtTime(v, this.now, 0.05); }
+
+  impulse(sec, decay) {
+    const C = this.ctx, len = Math.floor(C.sampleRate * sec), b = C.createBuffer(2, len, C.sampleRate);
+    let s = 777;
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      for (let i = 0; i < len; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = (s / 2147483648 - 1) * Math.exp((-decay * i) / C.sampleRate); }
+    }
+    return b;
+  }
+
+  // ------------------------------------------------------------ building blocks
+  gain(t, dest, peak, a, d, curve = 'exp') {
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + a);
+    if (curve === 'exp') g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+    else g.gain.linearRampToValueAtTime(0.0001, t + a + d);
+    g.connect(dest);
+    return g;
+  }
+  osc(type, f, t, dur, dest) {
+    const o = this.ctx.createOscillator();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    o.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+    return o;
+  }
+  noise(t, dur, dest, rate = 1) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf; src.loop = true; src.playbackRate.value = rate;
+    src.connect(dest);
+    src.start(t, Math.random() * 1.5);
+    src.stop(t + dur + 0.05);
+    return src;
+  }
+  filter(type, f, q, dest) {
+    const b = this.ctx.createBiquadFilter();
+    b.type = type; b.frequency.value = f; b.Q.value = q;
+    b.connect(dest);
+    return b;
+  }
+  vibrato(o, t, depthCents = 8, rate = 5.5, delay = 0.12) {
+    const lfo = this.ctx.createOscillator(), lg = this.ctx.createGain();
+    lfo.frequency.value = rate;
+    lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(depthCents, t + delay + 0.1);
+    lfo.connect(lg).connect(o.detune);
+    lfo.start(t); lfo.stop(t + 4);
+  }
+
+  // ------------------------------------------------------------ instruments
+  tuba(t, m, dur, dest) {
+    const f = mtof(m), g = this.gain(t, dest, 0.5, 0.012, Math.max(0.12, dur * 0.85));
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(950, t); lp.frequency.exponentialRampToValueAtTime(320, t + 0.15);
+    lp.connect(g);
+    const o1 = this.osc('sawtooth', f * 0.97, t, dur, lp);
+    o1.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+    this.osc('sine', f, t, dur, g).frequency.setValueAtTime(f, t);
+  }
+  // accordion "pah": musette (two detuned reeds) per note
+  pah(t, notes, dur, dest, level = 0.07) {
+    const g = this.gain(t, dest, level, 0.008, dur);
+    const lp = this.filter('lowpass', 2400, 0.6, g);
+    for (const m of notes) for (const det of [-9, 9]) {
+      const o = this.osc('sawtooth', mtof(m), t, dur, lp);
+      o.detune.value = det;
+    }
+  }
+  lead(t, m, dur, dest, voice) {
+    const f = mtof(m);
+    if (voice === 'trumpet') {
+      const g = this.gain(t, dest, 0.16, 0.02, dur + 0.05, 'lin');
+      g.gain.setValueAtTime(0.16, t + dur * 0.8);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.Q.value = 1.5;
+      lp.frequency.setValueAtTime(800, t); lp.frequency.linearRampToValueAtTime(4200, t + 0.04); lp.frequency.exponentialRampToValueAtTime(1900, t + 0.25);
+      lp.connect(g);
+      const o = this.osc('sawtooth', f, t, dur + 0.05, lp);
+      this.vibrato(o, t, 10, 6);
+    } else {
+      // clarinet: odd harmonics (square) softened
+      const g = this.gain(t, dest, 0.15, 0.03, dur + 0.08, 'lin');
+      g.gain.setValueAtTime(0.15, t + dur * 0.75);
+      const lp = this.filter('lowpass', 1900, 0.8, g);
+      const o = this.osc('square', f, t, dur + 0.1, lp);
+      this.vibrato(o, t, 7, 5.2);
+      this.osc('triangle', f * 2, t, dur, this.gain(t, g, 0.25, 0.02, dur));
+    }
+  }
+  glock(t, m, dest) {
+    const f = mtof(m);
+    this.osc('sine', f, t, 0.9, this.gain(t, dest, 0.07, 0.002, 0.8));
+    this.osc('sine', f * 4.07, t, 0.3, this.gain(t, dest, 0.02, 0.002, 0.25));
+  }
+  kick(t, dest, level = 0.55) {
+    const g = this.gain(t, dest, level, 0.002, 0.16);
+    const o = this.osc('sine', 110, t, 0.18, g);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+  }
+  snare(t, dest, level = 0.16) {
+    this.noise(t, 0.14, this.filter('bandpass', 1900, 0.7, this.gain(t, dest, level, 0.002, 0.12)));
+    this.osc('triangle', 200, t, 0.06, this.gain(t, dest, level * 0.5, 0.002, 0.05));
+  }
+  cymbal(t, dest, len = 0.22, level = 0.07) {
+    this.noise(t, len, this.filter('highpass', 7000, 0.5, this.gain(t, dest, level, 0.002, len)));
+  }
+
+  // ------------------------------------------------------------ music
+  // songs: bars of [chord, melody eighths]; melody entries: midi | '_' (tie) | 0 (rest)
+  static SONGS = {
+    base: {
+      bpm: 116, voice: 'clarinet',
+      chords: {
+        Bb: { root: 46, fifth: 41, pah: [58, 62, 65] },
+        F7: { root: 41, fifth: 36, pah: [57, 60, 63] },
+        Eb: { root: 39, fifth: 46, pah: [55, 58, 63] },
+      },
+      bars: [
+        ['Bb', [77, 74, 70, 74]], ['Bb', [77, '_', 77, 79]], ['F7', [75, 72, 69, 72]], ['F7', [75, '_', 75, 77]],
+        ['F7', [79, 75, 72, 75]], ['F7', [77, 75, 74, 72]], ['Bb', [74, 77, 82, 77]], ['Bb', [74, '_', 70, 0]],
+        ['Bb', [77, 74, 70, 74]], ['Bb', [77, 79, 81, 82]], ['Eb', [79, 75, 70, 75]], ['Eb', [79, 77, 75, 74]],
+        ['Bb', [74, 77, 82, 74]], ['F7', [72, 75, 77, 81]], ['Bb', [82, 77, 74, 77]], ['Bb', [82, '_', 0, 0]],
+      ],
+    },
+    bonus: {
+      bpm: 150, voice: 'trumpet',
+      chords: {
+        F: { root: 41, fifth: 48, pah: [57, 60, 65] },
+        C7: { root: 36, fifth: 43, pah: [58, 60, 64] },
+        Bb: { root: 46, fifth: 41, pah: [58, 62, 65] },
+      },
+      bars: [
+        ['F', [72, 69, 65, 69]], ['F', [72, 74, 72, 69]], ['C7', [70, 67, 64, 67]], ['C7', [70, 72, 70, 67]],
+        ['C7', [76, 72, 67, 72]], ['C7', [76, 77, 76, 72]], ['F', [81, 77, 72, 77]], ['F', [81, '_', 77, 0]],
+        ['F', [72, 69, 65, 69]], ['F', [72, 77, 81, 84]], ['Bb', [86, 82, 77, 82]], ['Bb', [86, 84, 82, 81]],
+        ['F', [81, 77, 72, 81]], ['C7', [79, 76, 72, 76]], ['F', [77, 81, 84, 81]], ['F', [77, '_', 0, 0]],
+      ],
+    },
+  };
+
+  // Schedule one bar of a song at time t. pass: 0 = first time through, 1 = variation.
+  scheduleBar(song, barIndex, t, dest, pass = 0) {
+    const spb = 60 / song.bpm, e = spb / 2;
+    const [chordName, mel] = song.bars[barIndex];
+    const ch = song.chords[chordName];
+    // oom-pah: bass on the beats, chord on the off-beats
+    this.tuba(t, ch.root, e * 0.9, dest);
+    this.tuba(t + spb, ch.fifth, e * 0.9, dest);
+    this.kick(t, dest, 0.35); this.kick(t + spb, dest, 0.3);
+    for (const k of [1, 3]) {
+      this.pah(t + k * e, ch.pah, e * 0.55, dest);
+      this.snare(t + k * e, dest, song.bpm > 130 ? 0.12 : 0.08);
+      this.cymbal(t + k * e, dest, 0.12, 0.045);
+    }
+    if (barIndex === 0) this.cymbal(t, dest, 1.2, 0.09);
+    if (barIndex === song.bars.length - 1) for (let i = 0; i < 4; i++) this.snare(t + spb + (i * e) / 2, dest, 0.06 + i * 0.03);
+    // melody (ties extend the previous note)
+    for (let i = 0; i < 4; i++) {
+      const m = mel[i];
+      if (!m || m === '_') continue;
+      let len = 1;
+      while (i + len < 4 && mel[i + len] === '_') len++;
+      const note = pass ? m : m;
+      this.lead(t + i * e, note, e * len * 0.92, dest, song.voice);
+      if (pass === 1) this.glock(t + i * e, note + 12, dest);
+    }
+  }
+
+  playMusic(name) {
+    this.init();
+    if (!this.ready || this.music?.name === name) return;
+    this.stopMusic(0.4);
+    const song = BeerAudio.SONGS[name];
+    const bus = this.ctx.createGain();
+    bus.gain.setValueAtTime(0.0001, this.now);
+    bus.gain.exponentialRampToValueAtTime(1, this.now + 0.6);
+    bus.connect(this.musicBus);
+    const m = { name, song, bus, bar: 0, pass: 0, next: this.now + 0.1, timer: null };
+    const tick = () => {
+      while (m.next < this.now + 0.25) {
+        this.scheduleBar(song, m.bar, m.next, bus, m.pass);
+        m.next += (60 / song.bpm) * 2;
+        m.bar++;
+        if (m.bar >= song.bars.length) { m.bar = 0; m.pass = (m.pass + 1) % 2; }
+      }
+    };
+    tick();
+    m.timer = setInterval(tick, 40);
+    this.music = m;
+  }
+  stopMusic(fade = 0.5) {
+    const m = this.music;
+    if (!m) return;
+    clearInterval(m.timer);
+    m.bus.gain.setTargetAtTime(0.0001, this.now, fade / 3);
+    setTimeout(() => m.bus.disconnect(), (fade + 1.5) * 1000);
+    this.music = null;
+  }
+  // render a whole song pass into any context (used for offline checks)
+  renderSong(name, startTime = 0, passes = 2) {
+    const song = BeerAudio.SONGS[name], bar = (60 / song.bpm) * 2;
+    let t = startTime;
+    for (let p = 0; p < passes; p++) for (let b = 0; b < song.bars.length; b++) { this.scheduleBar(song, b, t, this.musicBus, p); t += bar; }
+    return t;
+  }
+
+  // ------------------------------------------------------------ sound effects
+  // Every effect takes an optional start time; returns nothing.
+  // Plays only after init() was called from a user gesture; silently ignored before that.
+  sfx(name, t = this.now, ...args) { if (!this.ready) return; return this[`fx_${name}`]?.(t, ...args); }
+
+  fx_click(t) {
+    const d = this.sfxBus;
+    this.noise(t, 0.03, this.filter('bandpass', 3200, 1.5, this.gain(t, d, 0.6, 0.001, 0.03)));
+    this.osc('sine', 1400, t, 0.03, this.gain(t, d, 0.12, 0.001, 0.03));
+  }
+  // spin: wooden knock on the table
+  fx_spin(t) {
+    const d = this.sfxBus;
+    this.osc('sine', 170, t, 0.12, this.gain(t, d, 0.6, 0.002, 0.1)).frequency.exponentialRampToValueAtTime(90, t + 0.1);
+    this.noise(t, 0.05, this.filter('bandpass', 900, 2, this.gain(t, d, 0.35, 0.001, 0.05)));
+  }
+  // symbols landing: soft thuds per column
+  fx_land(t, cols = 6) {
+    for (let c = 0; c < cols; c++) {
+      const tt = t + c * 0.06;
+      this.osc('sine', 140 + c * 6, tt, 0.08, this.gain(tt, this.sfxBus, 0.18, 0.002, 0.07)).frequency.exponentialRampToValueAtTime(80, tt + 0.07);
+    }
+  }
+  // a bubble pop (pitch rises quickly)
+  fx_pop(t, pitch = 1) {
+    const d = this.sfxBus, f0 = (380 + Math.random() * 160) * pitch;
+    const o = this.osc('sine', f0, t, 0.08, this.gain(t, d, 0.3, 0.002, 0.07));
+    o.frequency.exponentialRampToValueAtTime(f0 * 3.4, t + 0.05);
+    this.noise(t, 0.02, this.filter('highpass', 5000, 0.7, this.gain(t, d, 0.05, 0.001, 0.02)));
+  }
+  // many pops for a winning cluster
+  fx_pops(t, n = 8) { for (let i = 0; i < n; i++) this.fx_pop(t + i * 0.035 + Math.random() * 0.02, 0.85 + Math.random() * 0.4); }
+  // glass clink (two steins touching): inharmonic partials
+  fx_clink(t, level = 0.22) {
+    const d = this.sfxBus;
+    for (const [dt, base] of [[0, 2100 + Math.random() * 200], [0.018, 2550 + Math.random() * 200]])
+      for (const [k, a, dec] of [[1, 1, 0.7], [2.32, 0.45, 0.45], [4.25, 0.25, 0.25], [6.63, 0.12, 0.15]])
+        this.osc('sine', base * k, t + dt, dec, this.gain(t + dt, d, level * a, 0.001, dec));
+  }
+  // foam fizz: crackling high noise
+  fx_fizz(t, dur = 1.2, level = 0.12) {
+    const g = this.gain(t, this.sfxBus, level, 0.05, dur, 'lin');
+    this.noise(t, dur, this.filter('highpass', 4200, 0.6, g), 1.3);
+    for (let i = 0; i < 30; i++) {
+      const tt = t + Math.random() * dur;
+      this.noise(tt, 0.004, this.filter('highpass', 6000, 0.5, this.gain(tt, this.sfxBus, 0.12 * Math.random(), 0.0005, 0.004)));
+    }
+  }
+  // pouring beer (mini mug / tap): gurgling band noise rising as the glass fills
+  fx_pour(t, dur = 0.9, level = 0.3) {
+    const g = this.gain(t, this.sfxBus, level, 0.06, dur, 'lin');
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1500, t + dur);
+    const am = this.ctx.createGain(); am.gain.value = 0.6;
+    const lfo = this.ctx.createOscillator(), lg = this.ctx.createGain();
+    lfo.frequency.value = 11; lg.gain.value = 0.4;
+    lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(t + dur + 0.1);
+    this.noise(t, dur, bp); bp.connect(am).connect(g);
+    // the tap hiss at the start
+    this.noise(t, 0.25, this.filter('highpass', 3000, 0.7, this.gain(t, this.sfxBus, 0.08, 0.01, 0.25)));
+    this.fx_fizz(t + dur * 0.7, 0.8, 0.06);
+  }
+  // bottle cap opening: pop + pssht
+  fx_cap(t) {
+    const d = this.sfxBus;
+    this.osc('sine', 340, t, 0.06, this.gain(t, d, 0.4, 0.001, 0.05)).frequency.exponentialRampToValueAtTime(140, t + 0.05);
+    this.noise(t, 0.01, this.filter('bandpass', 2500, 1, this.gain(t, d, 0.3, 0.0005, 0.01)));
+    const g = this.gain(t + 0.01, d, 0.16, 0.01, 0.45);
+    this.noise(t + 0.01, 0.45, this.filter('highpass', 2800, 0.7, g));
+  }
+  // golden cap collected: metallic ting
+  fx_ting(t, pitch = 1) {
+    const d = this.sfxBus;
+    for (const [k, a] of [[1, 1], [2.76, 0.4], [5.4, 0.2]]) this.osc('sine', 1900 * pitch * k, t, 0.4, this.gain(t, d, 0.12 * a, 0.001, 0.4));
+  }
+  // Foam Meter level up: quick rising arpeggio, higher with the level
+  fx_meter(t, level = 1) {
+    const base = 72 + Math.min(level, 15);
+    [0, 4, 7, 12].forEach((iv, i) => this.osc('triangle', mtof(base + iv), t + i * 0.045, 0.14, this.gain(t + i * 0.045, this.sfxBus, 0.1, 0.004, 0.13)));
+    this.fx_fizz(t, 0.4, 0.05);
+  }
+  // cuckoo for each clock that lands
+  fx_cuckoo(t) {
+    const d = this.sfxBus;
+    for (const [dt, f, len] of [[0, 690, 0.13], [0.2, 548, 0.26]]) {
+      const g = this.gain(t + dt, d, 0.28, 0.015, len);
+      const lp = this.filter('lowpass', 1600, 0.7, g);
+      this.osc('triangle', f, t + dt, len, lp);
+      this.osc('sine', f * 2, t + dt, len, this.gain(t + dt, lp, 0.15, 0.01, len));
+    }
+  }
+  // Last Call hand bell, rung n times
+  fx_bell(t, n = 3) {
+    const d = this.sfxBus;
+    for (let i = 0; i < n; i++) {
+      const tt = t + i * 0.28;
+      for (const [k, a, dec] of [[1, 1, 1.6], [2.0, 0.5, 1.1], [2.76, 0.35, 0.8], [5.4, 0.2, 0.4], [8.9, 0.08, 0.2]])
+        this.osc('sine', 880 * k, tt, dec, this.gain(tt, d, 0.14 * a, 0.001, dec));
+      this.noise(tt, 0.01, this.filter('highpass', 4000, 0.7, this.gain(tt, d, 0.15, 0.0005, 0.01)));
+    }
+  }
+  // brass fanfare stinger
+  fx_fanfare(t, key = 70) {
+    const notes = [[0, 0, 0.12], [0.13, 4, 0.12], [0.26, 7, 0.12], [0.39, 12, 0.5]];
+    for (const [dt, iv, len] of notes) {
+      this.lead(t + dt, key + iv, len, this.sfxBus, 'trumpet');
+      this.lead(t + dt, key + iv - 12, len, this.sfxBus, 'trumpet');
+    }
+    this.cymbal(t + 0.39, this.sfxBus, 1.2, 0.1);
+    this.kick(t + 0.39, this.sfxBus, 0.5);
+  }
+  // crowd cheer: formant-filtered noise with wobbling amplitudes + a couple of whistles
+  fx_cheer(t, dur = 2.6, level = 0.22) {
+    const d = this.sfxBus;
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(level, t + 0.35);
+    env.gain.setValueAtTime(level, t + dur * 0.6);
+    env.gain.linearRampToValueAtTime(0.0001, t + dur);
+    env.connect(d);
+    for (const [f, q] of [[350, 2], [700, 3], [1200, 3], [2400, 2.5]]) {
+      const am = this.ctx.createGain(); am.gain.value = 0.5;
+      const lfo = this.ctx.createOscillator(), lg = this.ctx.createGain();
+      lfo.frequency.value = 3 + Math.random() * 5; lg.gain.value = 0.45;
+      lfo.connect(lg).connect(am.gain); lfo.start(t); lfo.stop(t + dur + 0.1);
+      am.connect(env);
+      this.noise(t, dur, this.filter('bandpass', f, q, am));
+    }
+    for (let i = 0; i < 2; i++) {
+      const tt = t + 0.4 + i * 0.7, g = this.gain(tt, d, 0.05, 0.02, 0.5, 'lin');
+      const o = this.osc('sine', 1600, tt, 0.5, g);
+      o.frequency.linearRampToValueAtTime(2600, tt + 0.25); o.frequency.linearRampToValueAtTime(2200, tt + 0.5);
+    }
+  }
+  // win count-up ticks
+  fx_ticks(t, dur = 2, rate = 18) {
+    for (let i = 0; i < dur * rate; i++) {
+      const tt = t + i / rate;
+      this.osc('square', 2600, tt, 0.012, this.filter('bandpass', 2600, 4, this.gain(tt, this.sfxBus, 0.04, 0.001, 0.012)));
+    }
+  }
+
+  // ------------------------------------------------------------ game moments
+  winSmall(t = this.now, n = 8) { if (!this.ready) return; this.fx_pops(t, n); this.fx_clink(t + 0.12, 0.16); }
+  beerTime(t = this.now) { if (!this.ready) return; this.fx_cuckoo(t); this.fx_cuckoo(t + 0.5); this.fx_cuckoo(t + 1.0); this.fx_fanfare(t + 1.5, 70); this.fx_cheer(t + 1.6, 2.2, 0.16); }
+  lastCall(t = this.now) { if (!this.ready) return; this.fx_bell(t, 3); }
+  bigWin(t = this.now) { if (!this.ready) return; this.fx_fanfare(t, 70); this.fx_pour(t + 0.2, 1.6, 0.35); this.fx_cheer(t + 0.4, 3, 0.24); this.fx_ticks(t + 0.5, 2.4); this.fx_clink(t + 2.9, 0.25); }
+}
+
+return { BeerAudio };
+})();
+
+// ---- engine/engine.js
+const __m7_engine_js = (() => {
+// Beer Time – game engine: the exact rules of docs/GDD.md §4, driven by math/config.json.
+// Pure logic (no rendering, no I/O). The same module runs on the server and in the browser demo.
+//
+// Units: every amount is an integer in hundredths of the base bet ("x100"): 245 = 2.45x the bet.
+// With bets in multiples of 0.20 credits all amounts convert to whole cents (see toCents).
+//
+// A round result is a complete log of what happened, in the order it happened, so the client can
+// animate it step by step and a validator can replay it (engine/validate.js).
+
+const SYMBOLS = ['H1', 'H2', 'H3', 'H4', 'L1', 'L2', 'L3', 'L4', 'SC', 'MM', 'GC'];
+const H1 = 0, SC = 8, MM = 9, GC = 10, NPAY = 8;
+const COLS = 6;
+const ROWS = 5;
+const MODES = ['base', 'hunt', 'fs', 'hh'];
+
+// ------------------------------------------------------------------ config -> tables
+function compile(cfg) {
+  const cum = (w) => {
+    const c = [];
+    let a = 0;
+    for (const x of w) { if (!(x >= 0)) throw new Error('negative weight'); a += x; c.push(a); }
+    if (!(a > 0)) throw new Error('empty weight table');
+    return { cum: c, tot: a };
+  };
+  const pay = SYMBOLS.slice(0, NPAY).map((s) => {
+    const row = new Array(COLS * ROWS + 1).fill(0);
+    for (let k = 0; k <= COLS * ROWS; k++)
+      cfg.payTiers.forEach((t, i) => { if (k >= t) row[k] = Math.round(cfg.paytable[s][i] * 100); });
+    return row;
+  });
+  for (const row of pay) for (const p of row) if (p % 5) throw new Error('paytable values must be multiples of 0.05');
+  const modes = {};
+  for (const m of MODES) {
+    const w = SYMBOLS.map((s) => Math.round(cfg.weights[m][s] ?? 0));
+    modes[m] = {
+      name: m,
+      all: cum(w),
+      noscat: cum(w.map((x, i) => (i === SC ? 0 : x))),
+      lastcall: cum(w.map((x, i) => (i === SC || i === GC ? 0 : x))),
+      mug: cum(cfg.mugValueWeights[m]),
+      mugVals: cfg.mugValues.slice(),
+    };
+  }
+  const trig = ['3', '4', '5'].map((k) => ({ ...cfg.freeSpins.trigger[k], scatters: +k }));
+  const buy = {};
+  for (const [k, b] of Object.entries(cfg.buy)) buy[k] = { ...b, name: k };
+  if (cfg.foamMeter.length > 32) throw new Error('Foam Meter too long');
+  return {
+    cfg,
+    pay,
+    meter: cfg.foamMeter.slice(),
+    lmax: cfg.foamMeter.length - 1,
+    modes,
+    trom: { num: cfg.roundOnMe.chance[0], den: cfg.roundOnMe.chance[1], steins: cfg.roundOnMe.steins, w: cum(cfg.roundOnMe.steinWeights) },
+    scatPay: cfg.scatterPays.map((v) => Math.round(v * 100)),
+    trig,
+    retrig: cfg.freeSpins.retrigger.slice(),
+    buy,
+    huntCost: Math.round(cfg.doubleDraft.cost * 100),
+    maxWin: Math.round(cfg.maxWin * 100),
+  };
+}
+
+// ------------------------------------------------------------------ helpers
+function pick(rng, t) {
+  const x = rng.below(t.tot), c = t.cum;
+  let i = 0;
+  while (x >= c[i]) i++;
+  return i;
+}
+function newCell(rng, md, table) {
+  const s = pick(rng, table);
+  return s === MM ? { s, v: md.mugVals[pick(rng, md.mug)] } : { s };
+}
+const tableFor = (md, lastcall, hasSc) => (lastcall ? md.lastcall : hasSc ? md.noscat : md.all);
+const outCell = (c) => (c.s === MM ? { s: 'MM', v: c.v } : { s: SYMBOLS[c.s] });
+const dump = (cols) => cols.map((col) => col.map(outCell));
+
+function genGrid(rng, md, lastcall) {
+  const cols = [], hasSc = [];
+  for (let c = 0; c < COLS; c++) {
+    const col = [];
+    let sc = false;
+    for (let r = 0; r < ROWS; r++) {
+      const cell = newCell(rng, md, tableFor(md, lastcall, sc));
+      if (cell.s === SC) sc = true;
+      col.push(cell);
+    }
+    cols.push(col);
+    hasSc.push(sc);
+  }
+  return { cols, hasSc };
+}
+function countSyms(cols) {
+  const n = new Array(SYMBOLS.length).fill(0);
+  for (const col of cols) for (const c of col) n[c.s]++;
+  return n;
+}
+function evalWins(T, n) {
+  let pay = 0;
+  const wins = [];
+  for (let s = 0; s < NPAY; s++) if (n[s] >= 8) { const p = T.pay[s][n[s]]; pay += p; wins.push({ s, n: n[s], pay: p }); }
+  return { pay, wins };
+}
+const hasWin = (n) => { for (let s = 0; s < NPAY; s++) if (n[s] >= 8) return true; return false; };
+
+// Mini Mugs pour (+level), Golden Caps are collected. cells: [[c, r, cell], ...] in landing order.
+function land(T, cells, st) {
+  const pours = [], caps = [];
+  for (const [c, r, cell] of cells) {
+    if (cell.s === MM) { st.level = Math.min(T.lmax, st.level + cell.v); pours.push({ c, r, v: cell.v, level: st.level }); }
+    else if (cell.s === GC) { st.caps++; caps.push({ c, r, total: st.caps }); }
+  }
+  return { pours, caps };
+}
+
+// "This Round's On Me": k Steins on random non-scatter cells (uniform, without repetition).
+function applyRoundOnMe(T, rng, cols) {
+  const k0 = T.trom.steins[pick(rng, T.trom.w)];
+  const pos = [];
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (cols[c][r].s !== SC) pos.push([c, r]);
+  const k = Math.min(k0, pos.length);
+  for (let i = 0; i < k; i++) {
+    const j = i + rng.below(pos.length - i);
+    [pos[i], pos[j]] = [pos[j], pos[i]];
+    const [c, r] = pos[i];
+    cols[c][r] = { s: H1 };
+  }
+  return pos.slice(0, k);
+}
+
+// ------------------------------------------------------------------ one spin with its whole tumble chain
+// st = { level, caps } is updated in place (the Foam Meter persists between free spins).
+function playSpin(T, rng, md, st, { roundOnMe = false, lastcall = false } = {}) {
+  const L = {};
+  let g, draws = 0;
+  if (lastcall) {
+    do { g = genGrid(rng, md, true); draws++; } while (!hasWin(countSyms(g.cols)));
+    L.redraws = draws - 1;
+  } else g = genGrid(rng, md, false);
+  L.grid = dump(g.cols);
+  L.roundOnMe = roundOnMe ? applyRoundOnMe(T, rng, g.cols) : null;
+  L.levelStart = st.level;
+  L.capsStart = st.caps;
+  const all = [];
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) all.push([c, r, g.cols[c][r]]);
+  L.landing = land(T, all, st);
+  L.steps = [];
+  let win = 0;
+  for (;;) {
+    const ev = evalWins(T, countSyms(g.cols));
+    if (!ev.pay) break;
+    const levelBefore = st.level, mult = T.meter[st.level], stepWin = ev.pay * mult;
+    win += stepWin;
+    const winSet = new Set(ev.wins.map((w) => w.s));
+    const removed = [];
+    for (let c = 0; c < COLS; c++) {
+      const keep = [];
+      g.cols[c].forEach((cell, r) => {
+        if (winSet.has(cell.s) || cell.s === MM || cell.s === GC) removed.push([c, r]);
+        else keep.push(cell);
+      });
+      g.cols[c] = keep;
+    }
+    if (st.level < T.lmax) st.level++;
+    const levelAfterWin = st.level;
+    const refill = [], landed = [];
+    for (let c = 0; c < COLS; c++) {
+      const col = g.cols[c], add = [];
+      while (col.length < ROWS) {
+        const cell = newCell(rng, md, tableFor(md, lastcall, g.hasSc[c]));
+        if (cell.s === SC) g.hasSc[c] = true;
+        landed.push([c, col.length, cell]);
+        col.push(cell);
+        add.push(outCell(cell));
+      }
+      refill.push(add);
+    }
+    const ld = land(T, landed, st);
+    L.steps.push({
+      wins: ev.wins.map((w) => ({ s: SYMBOLS[w.s], n: w.n, pay: w.pay })),
+      pay: ev.pay, levelBefore, mult, win: stepWin, removed, levelAfterWin,
+      refill, pours: ld.pours, caps: ld.caps, levelAfter: st.level,
+    });
+  }
+  L.win = win;
+  L.scatterPos = [];
+  for (let c = 0; c < COLS; c++) g.cols[c].forEach((cell, r) => { if (cell.s === SC) L.scatterPos.push([c, r]); });
+  L.scatters = L.scatterPos.length;
+  L.levelEnd = st.level;
+  L.capsEnd = st.caps;
+  return L;
+}
+
+// ------------------------------------------------------------------ free spins
+function runFreeSpins(T, rng, def, prior) {
+  const md = T.modes[def.mode];
+  const st = { level: def.startLevel, caps: 0 };
+  let remaining = def.spins, total = 0, capped = false;
+  const spins = [];
+  while (remaining > 0) {
+    const lastcall = remaining === 1;
+    remaining--;
+    let lc = null;
+    if (lastcall) {
+      lc = { caps: st.caps, levelBefore: st.level };
+      st.level = Math.min(T.lmax, st.level + st.caps);
+      st.caps = 0;
+      lc.levelAfter = st.level;
+    }
+    const s = playSpin(T, rng, md, st, { lastcall });
+    s.lastCall = lc;
+    s.retrigger = 0;
+    if (!lastcall) { const add = T.retrig[s.scatters]; if (add) { remaining += add; s.retrigger = add; } }
+    s.remaining = remaining;
+    total += s.win;
+    spins.push(s);
+    if (prior + total >= T.maxWin) { total = Math.max(0, T.maxWin - prior); capped = true; break; }
+  }
+  return { name: def.name, mode: def.mode, awarded: def.spins, startLevel: def.startLevel, spins, total, capped, levelEnd: st.level };
+}
+
+// ------------------------------------------------------------------ rounds
+function naturalRound(T, rng, mode) {
+  const md = T.modes[mode];
+  const st = { level: 0, caps: 0 };
+  const roundOnMe = rng.below(T.trom.den) < T.trom.num;
+  const base = playSpin(T, rng, md, st, { roundOnMe });
+  const scatterPay = T.scatPay[base.scatters];
+  let freeSpins = null;
+  if (base.scatters >= 3) {
+    const def = T.trig[Math.min(base.scatters, 5) - 3];
+    freeSpins = runFreeSpins(T, rng, def, base.win + scatterPay);
+    freeSpins.trigger = base.scatters;
+  }
+  let total = base.win + scatterPay + (freeSpins ? freeSpins.total : 0);
+  const maxWin = total >= T.maxWin;
+  if (maxWin) total = T.maxWin;
+  return { v: 1, kind: mode === 'hunt' ? 'doubleDraft' : 'spin', cost: mode === 'hunt' ? T.huntCost : 100, base, scatterPay, freeSpins, total, maxWin };
+}
+
+function buyRound(T, rng, kind) {
+  const b = T.buy[kind];
+  if (!b) throw new Error(`unknown buy ${kind}`);
+  const def = { spins: b.spins, startLevel: b.startLevel, mode: b.mode, name: kind === 'happyHour' ? 'Happy Hour' : 'Beer Time' };
+  const freeSpins = runFreeSpins(T, rng, def, 0);
+  freeSpins.trigger = 0;
+  let total = freeSpins.total;
+  const maxWin = total >= T.maxWin;
+  if (maxWin) total = T.maxWin;
+  return { v: 1, kind: 'buy', buy: kind, cost: Math.round(b.cost * 100), base: null, scatterPay: 0, freeSpins, total, maxWin };
+}
+
+// ------------------------------------------------------------------ public API
+function createEngine(cfg, rng) {
+  const T = compile(cfg);
+  return {
+    tables: T,
+    // a paid spin; doubleDraft doubles the cost and uses the Double Draft weights
+    spin({ doubleDraft = false } = {}) { return naturalRound(T, rng, doubleDraft ? 'hunt' : 'base'); },
+    // bonus buy: 'beerTime' or 'happyHour'
+    buy(kind) { return buyRound(T, rng, kind); },
+    // cost of an action in x100 units
+    cost(action, opts = {}) {
+      if (action === 'spin') return opts.doubleDraft ? T.huntCost : 100;
+      if (action === 'buy') return Math.round(T.buy[opts.kind].cost * 100);
+      throw new Error(`unknown action ${action}`);
+    },
+  };
+}
+
+// x100 amount -> whole cents for a bet given in cents
+function toCents(x100, betCents) {
+  const v = x100 * betCents;
+  if (v % 100) throw new Error(`amount ${x100} x100 is not a whole number of cents at bet ${betCents}`);
+  return v / 100;
+}
+
+return { compile, createEngine, toCents, SYMBOLS, COLS, ROWS };
+})();
+
+// ---- engine/rng.js
+const __m8_rng_js = (() => {
+// Random number sources for the Beer Time engine.
+// Every source exposes below(n): an unbiased integer in [0, n), n <= 2^31.
+
+const TWO32 = 4294967296;
+
+function belowFrom(next) {
+  return (n) => {
+    if (!(n > 0)) throw new RangeError(`below(${n})`);
+    const limit = TWO32 - (TWO32 % n); // rejection sampling removes modulo bias
+    let x;
+    do x = next(); while (x >= limit);
+    return x % n;
+  };
+}
+
+// Production RNG: the platform CSPRNG (Web Crypto in browsers, globalThis.crypto in Node 19+).
+function cryptoRng(cryptoObj = globalThis.crypto) {
+  if (!cryptoObj?.getRandomValues) throw new Error('No crypto.getRandomValues available');
+  const buf = new Uint32Array(1024);
+  let i = buf.length;
+  const next = () => {
+    if (i >= buf.length) { cryptoObj.getRandomValues(buf); i = 0; }
+    return buf[i++];
+  };
+  return { kind: 'crypto', next, below: belowFrom(next) };
+}
+
+// Fast deterministic RNG for tests and simulations only (xoshiro128**). Never use for real play.
+function seededRng(seed = 1) {
+  let s = seed >>> 0;
+  const sm = () => {
+    s = (s + 0x9e3779b9) >>> 0;
+    let z = s;
+    z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+    z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+    return (z ^ (z >>> 16)) >>> 0;
+  };
+  let a = sm(), b = sm(), c = sm(), d = sm();
+  const rotl = (x, k) => (x << k) | (x >>> (32 - k));
+  const next = () => {
+    const r = Math.imul(rotl(Math.imul(b, 5), 7), 9) >>> 0;
+    const t = b << 9;
+    c ^= a; d ^= b; b ^= c; a ^= d; c ^= t; d = rotl(d, 11);
+    return r;
+  };
+  return { kind: 'seeded', next, below: belowFrom(next) };
+}
+
+return { cryptoRng, seededRng };
+})();
+
+// ---- engine/validate.js
+const __m9_validate_js = (() => {
+// Replays a round log from the engine and checks every rule of docs/GDD.md §4 against it.
+// Throws an Error describing the first inconsistency. Used by the tests and the server's self-check.
+const { SYMBOLS, COLS, ROWS } = __m7_engine_js;
+
+const IDX = Object.fromEntries(SYMBOLS.map((s, i) => [s, i]));
+const SC = IDX.SC, MM = IDX.MM, GC = IDX.GC, NPAY = 8;
+
+function eq(a, b, what) {
+  const x = JSON.stringify(a), y = JSON.stringify(b);
+  if (x !== y) throw new Error(`${what}: expected ${y}, got ${x}`);
+}
+function ok(cond, what) { if (!cond) throw new Error(what); }
+const weightOf = (md, s, table) => md[table].cum[s] - (s ? md[table].cum[s - 1] : 0);
+
+function counts(cols) {
+  const n = new Array(SYMBOLS.length).fill(0);
+  for (const col of cols) for (const c of col) n[c.s]++;
+  return n;
+}
+function toCells(col, md, ctx) {
+  return col.map((c) => {
+    const s = IDX[c.s];
+    ok(s !== undefined, `${ctx}: unknown symbol ${c.s}`);
+    if (s === MM) ok(md.mugVals.includes(c.v), `${ctx}: bad Mini Mug value ${c.v}`);
+    return s === MM ? { s, v: c.v } : { s };
+  });
+}
+function landing(T, cells, st) {
+  const pours = [], caps = [];
+  for (const [c, r, cell] of cells) {
+    if (cell.s === MM) { st.level = Math.min(T.lmax, st.level + cell.v); pours.push({ c, r, v: cell.v, level: st.level }); }
+    else if (cell.s === GC) { st.caps++; caps.push({ c, r, total: st.caps }); }
+  }
+  return { pours, caps };
+}
+function checkAllowed(T, md, s, lastcall, colHasSc, ctx) {
+  const table = lastcall ? 'lastcall' : colHasSc ? 'noscat' : 'all';
+  ok(weightOf(md, s, table) > 0, `${ctx}: symbol ${SYMBOLS[s]} cannot appear here (${table})`);
+}
+
+function replaySpin(T, S, md, st, { lastcall, allowRoundOnMe }, ctx) {
+  ok(Array.isArray(S.grid) && S.grid.length === COLS && S.grid.every((c) => c.length === ROWS), `${ctx}: grid shape`);
+  const cols = S.grid.map((col, c) => toCells(col, md, `${ctx} grid col ${c}`));
+  const hasSc = [];
+  cols.forEach((col, c) => {
+    let sc = false;
+    col.forEach((cell, r) => { checkAllowed(T, md, cell.s, lastcall, sc, `${ctx} grid ${c},${r}`); if (cell.s === SC) sc = true; });
+    hasSc.push(sc);
+  });
+  if (lastcall) {
+    const n = counts(cols);
+    ok(n.slice(0, NPAY).some((x) => x >= 8), `${ctx}: Last Call grid must win`);
+  }
+  if (S.roundOnMe) {
+    ok(allowRoundOnMe, `${ctx}: Round On Me outside the base game`);
+    ok(T.trom.steins.includes(S.roundOnMe.length), `${ctx}: Round On Me count ${S.roundOnMe.length}`);
+    const seen = new Set();
+    for (const [c, r] of S.roundOnMe) {
+      ok(c >= 0 && c < COLS && r >= 0 && r < ROWS && !seen.has(`${c},${r}`), `${ctx}: Round On Me position`);
+      seen.add(`${c},${r}`);
+      ok(cols[c][r].s !== SC, `${ctx}: Round On Me on a scatter`);
+      cols[c][r] = { s: IDX.H1 };
+    }
+  }
+  eq([st.level, st.caps], [S.levelStart, S.capsStart], `${ctx}: meter at spin start`);
+  const all = [];
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) all.push([c, r, cols[c][r]]);
+  eq(landing(T, all, st), S.landing, `${ctx}: landing`);
+  let win = 0;
+  S.steps.forEach((step, k) => {
+    const sc = `${ctx} step ${k}`;
+    const n = counts(cols);
+    const wins = [];
+    let pay = 0;
+    for (let s = 0; s < NPAY; s++) if (n[s] >= 8) { wins.push({ s: SYMBOLS[s], n: n[s], pay: T.pay[s][n[s]] }); pay += T.pay[s][n[s]]; }
+    ok(pay > 0, `${sc}: logged step without a win`);
+    eq(step.wins, wins, `${sc}: wins`);
+    eq([step.pay, step.levelBefore, step.mult, step.win], [pay, st.level, T.meter[st.level], pay * T.meter[st.level]], `${sc}: pay x meter`);
+    win += step.win;
+    const winSet = new Set(wins.map((w) => IDX[w.s]));
+    const removed = [];
+    for (let c = 0; c < COLS; c++) {
+      const keep = [];
+      cols[c].forEach((cell, r) => { if (winSet.has(cell.s) || cell.s === MM || cell.s === GC) removed.push([c, r]); else keep.push(cell); });
+      cols[c] = keep;
+    }
+    eq(step.removed, removed, `${sc}: removed cells`);
+    if (st.level < T.lmax) st.level++;
+    eq(step.levelAfterWin, st.level, `${sc}: level after win`);
+    const landed = [];
+    for (let c = 0; c < COLS; c++) {
+      const add = toCells(step.refill[c] ?? [], md, `${sc} refill col ${c}`);
+      ok(cols[c].length + add.length === ROWS, `${sc}: refill size in column ${c}`);
+      for (const cell of add) {
+        checkAllowed(T, md, cell.s, lastcall, hasSc[c], `${sc} refill col ${c}`);
+        if (cell.s === SC) hasSc[c] = true;
+        landed.push([c, cols[c].length, cell]);
+        cols[c].push(cell);
+      }
+    }
+    eq(landing(T, landed, st), { pours: step.pours, caps: step.caps }, `${sc}: refill landing`);
+    eq(step.levelAfter, st.level, `${sc}: level after refill`);
+  });
+  const n = counts(cols);
+  ok(!n.slice(0, NPAY).some((x) => x >= 8), `${ctx}: final grid still has a win`);
+  const scPos = [];
+  cols.forEach((col, c) => col.forEach((cell, r) => { if (cell.s === SC) scPos.push([c, r]); }));
+  eq(S.scatterPos, scPos, `${ctx}: scatter positions`);
+  ok(scPos.length === S.scatters && hasSc.filter(Boolean).length === S.scatters, `${ctx}: scatter count`);
+  eq([S.win, S.levelEnd, S.capsEnd], [win, st.level, st.caps], `${ctx}: spin totals`);
+}
+
+function replayFreeSpins(T, F, def, prior, ctx) {
+  eq([F.mode, F.awarded, F.startLevel], [def.mode, def.spins, def.startLevel], `${ctx}: free spin definition`);
+  const md = T.modes[def.mode];
+  const st = { level: def.startLevel, caps: 0 };
+  let remaining = def.spins, total = 0, capped = false;
+  F.spins.forEach((s, i) => {
+    const sc = `${ctx} spin ${i}`;
+    ok(remaining > 0 && !capped, `${sc}: spin after the end`);
+    const lastcall = remaining === 1;
+    remaining--;
+    if (lastcall) {
+      eq(s.lastCall, { caps: st.caps, levelBefore: st.level, levelAfter: Math.min(T.lmax, st.level + st.caps) }, `${sc}: Last Call`);
+      st.level = Math.min(T.lmax, st.level + st.caps);
+      st.caps = 0;
+    } else ok(s.lastCall === null, `${sc}: unexpected Last Call`);
+    replaySpin(T, s, md, st, { lastcall, allowRoundOnMe: false }, sc);
+    const add = lastcall ? 0 : T.retrig[s.scatters];
+    eq(s.retrigger, add, `${sc}: retrigger`);
+    remaining += add;
+    eq(s.remaining, remaining, `${sc}: remaining`);
+    total += s.win;
+    if (prior + total >= T.maxWin) { total = Math.max(0, T.maxWin - prior); capped = true; }
+  });
+  ok(capped || remaining === 0, `${ctx}: free spins ended early`);
+  eq([F.total, F.capped, F.levelEnd], [total, capped, st.level], `${ctx}: free spin totals`);
+  return total;
+}
+
+function validateRound(T, R) {
+  ok(R && R.v === 1, 'round version');
+  if (R.kind === 'buy') {
+    const b = T.buy[R.buy];
+    ok(b, `unknown buy ${R.buy}`);
+    eq(R.cost, Math.round(b.cost * 100), 'buy cost');
+    const t = replayFreeSpins(T, R.freeSpins, { mode: b.mode, spins: b.spins, startLevel: b.startLevel }, 0, 'buy');
+    eq([R.total, R.maxWin], [Math.min(t, T.maxWin), t >= T.maxWin], 'buy total');
+    return true;
+  }
+  ok(R.kind === 'spin' || R.kind === 'doubleDraft', `unknown kind ${R.kind}`);
+  const md = T.modes[R.kind === 'doubleDraft' ? 'hunt' : 'base'];
+  eq(R.cost, R.kind === 'doubleDraft' ? T.huntCost : 100, 'spin cost');
+  replaySpin(T, R.base, md, { level: 0, caps: 0 }, { lastcall: false, allowRoundOnMe: true }, 'base');
+  eq(R.scatterPay, T.scatPay[R.base.scatters], 'scatter pay');
+  let total = R.base.win + R.scatterPay;
+  if (R.base.scatters >= 3) {
+    const def = T.trig[Math.min(R.base.scatters, 5) - 3];
+    ok(R.freeSpins, 'free spins missing');
+    total += replayFreeSpins(T, R.freeSpins, def, R.base.win + R.scatterPay, 'free spins');
+  } else ok(R.freeSpins === null, 'free spins without 3 scatters');
+  eq([R.total, R.maxWin], [Math.min(total, T.maxWin), total >= T.maxWin], 'round total');
+  return true;
+}
+
+return { validateRound };
+})();
+
+// ---- client/src/backend.js
+const __m6_backend_js = (() => {
+// Where rounds are decided.
+//  - ServerBackend: the Node server (server/server.mjs) owns the wallet and the RNG (production-like).
+//  - LocalBackend: the same engine runs in the browser with Web Crypto (standalone demo / offline).
+// Both return the same response shape: { roundId, time, bet, cost, win, balance, totals, round }.
+const { createEngine, toCents } = __m7_engine_js;
+const { cryptoRng } = __m8_rng_js;
+const { validateRound } = __m9_validate_js;
+
+class LocalBackend {
+  constructor(config) {
+    this.config = config;
+    this.engine = createEngine(config, cryptoRng());
+    this.start = Math.round(config.economy.startBalance * 100);
+    this.state = { balance: this.start, bet: 0, won: 0, rounds: 0 };
+    this.log = [];
+    this.kind = 'local';
+  }
+  async init() { return this.publicState(); }
+  publicState() {
+    const s = this.state;
+    return { balance: s.balance, totals: { bet: s.bet, won: s.won, net: s.won - s.bet, rounds: s.rounds }, currency: this.config.economy.currency };
+  }
+  play(bet, costX100, decide, kind) {
+    if (!this.config.economy.betLevels.map((b) => Math.round(b * 100)).includes(bet)) throw new Error('invalid bet');
+    const cost = toCents(costX100, bet);
+    if (this.state.balance < cost) throw new Error('insufficient balance');
+    const round = decide();
+    validateRound(this.engine.tables, round);
+    const win = toCents(round.total, bet);
+    const s = this.state;
+    s.balance += win - cost; s.bet += cost; s.won += win; s.rounds++;
+    const time = new Date().toISOString();
+    const roundId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+    this.log.unshift({ id: roundId, time, kind, bet, cost, win, freeSpins: round.freeSpins ? round.freeSpins.spins.length : 0, maxWin: round.maxWin });
+    this.log.length = Math.min(this.log.length, 50);
+    return { roundId, time, bet, cost, win, balance: s.balance, totals: this.publicState().totals, round };
+  }
+  async spin({ bet, doubleDraft }) {
+    return this.play(bet, this.engine.cost('spin', { doubleDraft }), () => this.engine.spin({ doubleDraft }), doubleDraft ? 'doubleDraft' : 'spin');
+  }
+  async buy({ bet, kind }) {
+    return this.play(bet, this.engine.cost('buy', { kind }), () => this.engine.buy(kind), `buy:${kind}`);
+  }
+  async history() { return this.log; }
+  async reset() { this.state.balance = this.start; return this.publicState(); }
+}
+
+class ServerBackend {
+  constructor(config, base = '') { this.config = config; this.base = base; this.kind = 'server'; }
+  async req(path, body) {
+    const r = await fetch(this.base + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  }
+  async init() {
+    let id = null;
+    try { id = sessionStorage.getItem('beertime.session'); } catch {}
+    if (id) { try { const s = await this.req(`/api/state?session=${encodeURIComponent(id)}`); this.session = id; return s; } catch {} }
+    const s = await this.req('/api/session', {});
+    this.session = s.session;
+    try { sessionStorage.setItem('beertime.session', s.session); } catch {}
+    return s;
+  }
+  spin({ bet, doubleDraft }) { return this.req('/api/spin', { session: this.session, bet, doubleDraft }); }
+  buy({ bet, kind }) { return this.req('/api/buy', { session: this.session, bet, kind }); }
+  async history() { return (await this.req(`/api/history?session=${encodeURIComponent(this.session)}`)).history; }
+  reset() { return this.req('/api/reset', { session: this.session }); }
+}
+
+// Use the server when the page is served by it; otherwise (standalone file, artifact) play locally.
+async function pickBackend(config) {
+  if (!globalThis.BEER_STANDALONE) {
+    try {
+      const b = new ServerBackend(config);
+      const state = await b.init();
+      return { backend: b, state };
+    } catch { /* fall through to local play */ }
+  }
+  const b = new LocalBackend(config);
+  return { backend: b, state: await b.init() };
+}
+
+return { pickBackend, LocalBackend, ServerBackend };
+})();
+
+// ---- client/src/main.js
+const __m0_main_js = (() => {
+// Beer Time – client entry point: config, backend (server or local), audio, overlays and the game scene.
+const { Game } = __m1_game_js;
+const { UI } = __m4_ui_js;
+const { BeerAudio } = __m5_audio_js;
+const { pickBackend } = __m6_backend_js;
+
+async function start() {
+  const config = globalThis.BEER_CONFIG ?? (await (await fetch('config.json')).json());
+  const root = document.getElementById('app');
+  const canvas = root.querySelector('canvas');
+  const { backend, state } = await pickBackend(config);
+  const audio = new BeerAudio();
+  const ui = new UI(root, { config, audio, backend });
+  const game = new Game({ canvas, config, backend, state, audio, ui });
+  ui.getBet = () => game.bet;
+  ui.onReset = (s) => { game.S.balance = s.balance; game.S.totals = s.totals; };
+  document.getElementById('loading')?.remove();
+  globalThis.__game = game; // handy for debugging and automated tests
+  return game;
+}
+
+return { start };
+})();
+
+// ---- page
+
+const { start } = __m0_main_js;
+start().catch((e) => { const l = document.getElementById('loading'); if (l) l.textContent = `Could not start: ${e.message}`; console.error(e); });
+
+</script>
+</body>
+</html>

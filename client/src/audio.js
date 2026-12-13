@@ -14,8 +14,14 @@ export class BeerAudio {
     this.muted = false;
   }
 
-  // Must be called from a user gesture in browsers (autoplay rules).
+  // Must be called from a user gesture in browsers (autoplay rules). Never throws: if the
+  // browser refuses audio, the game simply stays silent.
   init() {
+    if (this.failed) return this;
+    try { return this.setup(); } catch (e) { this.failed = true; this.ready = false; console.warn('Audio unavailable:', e && e.message); return this; }
+  }
+
+  setup() {
     if (this.ready) {
       if (this.ctx.state === 'suspended' && typeof OfflineAudioContext !== 'undefined' && !(this.ctx instanceof OfflineAudioContext)) this.ctx.resume().catch(() => {});
       return this;
@@ -47,7 +53,7 @@ export class BeerAudio {
     return this;
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
-  setMuted(m) { this.muted = m; this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.05); }
+  setMuted(m) { this.muted = m; this.master?.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.05); }
   setMusicVolume(v) { this.musicVolume = v; this.musicBus?.gain.setTargetAtTime(v, this.now, 0.05); }
   setSfxVolume(v) { this.sfxVolume = v; this.sfxBus?.gain.setTargetAtTime(v, this.now, 0.05); }
 
@@ -221,7 +227,7 @@ export class BeerAudio {
 
   playMusic(name) {
     this.init();
-    if (this.music?.name === name) return;
+    if (!this.ready || this.music?.name === name) return;
     this.stopMusic(0.4);
     const song = BeerAudio.SONGS[name];
     const bus = this.ctx.createGain();

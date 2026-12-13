@@ -1,0 +1,16 @@
+{
+  "name": "beer-time",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Beer Time – original 6x5 scatter-pays slot (demo). No dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "test": "node engine/test/validate.test.mjs && node server/test/api.test.mjs",
+    "crosscheck": "node engine/test/crosscheck.mjs",
+    "build": "node client/tools/build.mjs",
+    "report": "node math/tools/report.mjs",
+    "tune": "node math/tools/tune.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

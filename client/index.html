@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beer Time</title>
+<meta name="claude:search" content="Playable demo of an original slot game set in a Bavarian beer hall, with a 6 by 5 grid of beer symbols, tumbling wins and a waitress whose foam mug multiplies the wins. Spin with demo credits, trigger free spins, buy the bonus or switch on a double bet mode. Similar to an online casino slot machine.">
+<meta name="theme-color" content="#0b0806">
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0806; color: #f4ece0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  body { display: flex; align-items: center; justify-content: center; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+  * { box-sizing: border-box; min-width: 0; }
+  #app { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; max-height: 100dvh; container-type: inline-size; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #app > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #app > canvas:focus-visible { box-shadow: 0 0 0 3px #f4a81d inset; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; color: #a8998a; font-weight: 700; }
+  .overlay { position: absolute; inset: 0; background: rgba(8, 6, 4, 0.74); display: flex; align-items: center; justify-content: center; padding: 4cqw; z-index: 5; }
+  .overlay[hidden], .toast[hidden] { display: none; }
+  .panel { background: #1a1310; border: 2px solid #3a2a1f; border-radius: 3cqw; width: 100%; max-height: 100%; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3cqw 4cqw; border-bottom: 1px solid #3a2a1f; }
+  .head h2 { margin: 0; font-size: max(18px, 5cqw); color: #f4a81d; line-height: 1.1; }
+  .x { font: 700 28px system-ui, sans-serif; color: #f4ece0; background: none; border: 0; min-width: 44px; min-height: 44px; cursor: pointer; }
+  .body { overflow: auto; padding: 3cqw 4cqw 5cqw; font-size: max(14px, 3.4cqw); }
+  .body h3 { color: #f4a81d; font-size: 1.05em; margin: 1.2em 0 0.3em; }
+  .body p { margin: 0.4em 0; }
+  .fine { color: #a8998a; font-size: 0.9em; }
+  button { font: inherit; }
+  button.row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; margin: 0 0 8px; background: #22190f; color: #f4ece0; border: 1px solid #3a2a1f; border-radius: 12px; font-weight: 700; cursor: pointer; }
+  button.row b { color: #f4a81d; }
+  button:focus-visible { outline: 3px solid #f4a81d; outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #2c2119; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #a8998a; font-weight: 700; font-size: 0.9em; }
+  .pays td:first-child { display: flex; align-items: center; gap: 6px; }
+  .pays td:first-child span { font-size: 0.85em; color: #c9b9a6; }
+  .meter { display: flex; flex-wrap: wrap; gap: 4px; }
+  .meter span { background: #22190f; border: 1px solid #3a2a1f; border-radius: 6px; padding: 1px 6px; font-weight: 800; color: #f4a81d; font-size: 0.9em; }
+  .icon { display: flex; gap: 10px; align-items: flex-start; }
+  .icon canvas { flex: none; }
+  .cards { display: grid; gap: 12px; margin-top: 10px; }
+  button.buy { display: grid; gap: 4px; text-align: left; padding: 16px; border-radius: 14px; border: 3px solid #17110d; cursor: pointer; color: #17110d; background: #f4a81d; }
+  button.buy.happyHour { background: #8fb8ff; }
+  button.buy b { font-size: 1.3em; letter-spacing: 0.02em; }
+  button.buy strong { font-size: 1.5em; }
+  button.buy em { font-style: normal; font-weight: 700; }
+  button.buy:disabled { opacity: 0.45; cursor: not-allowed; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .actions button { min-height: 48px; padding: 10px 18px; border-radius: 999px; border: 2px solid #5a4636; background: #22190f; color: #f4ece0; font-weight: 800; cursor: pointer; }
+  .actions button.primary { background: #f4a81d; color: #17110d; border-color: #17110d; }
+  .hist td.won { color: #f4a81d; font-weight: 800; }
+  .toast { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); background: #e5372a; color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 800; z-index: 6; max-width: 90%; text-align: center; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<!--CONFIG-->
+</head>
+<body>
+<div id="app">
+  <canvas tabindex="0" aria-label="Beer Time slot game. Press Space or Enter to spin."></canvas>
+  <div id="loading">Pouring the beer…</div>
+</div>
+<script type="module">
+import { start } from './src/main.js';
+start().catch((e) => { const l = document.getElementById('loading'); if (l) l.textContent = `Could not start: ${e.message}`; console.error(e); });
+</script>
+</body>
+</html>

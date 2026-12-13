@@ -394,6 +394,17 @@ const SYMBOLS = {
   MM(c, o = {}) {
     cel(c, path('M64 48 C84 46 84 80 64 80 L64 71 C74 71 74 57 64 57 Z'), '#e6f4ff', '#9fc3dc', null, { s: 3, lw: 4.5 });
     const glass = path('M26 40 H66 L64 86 Q64 93 57 93 H35 Q28 93 28 86 Z');
+    if (o.value === 0) {
+      // poured: an empty glass with a little foam left at the bottom
+      flat(c, glass, 'rgba(200,230,250,0.22)');
+      c.save(); c.clip(glass);
+      flat(c, rr(20, 80, 60, 20, 0), P.amber);
+      flat(c, path('M20 82 Q32 76 44 82 Q56 76 68 82 V86 H20 Z'), P.foam);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(30, 40, 6, 54);
+      c.restore();
+      ink(c, glass, 5);
+      return;
+    }
     cel(c, glass, P.amber, P.amberShade, P.amberLight, { s: 8 });
     c.save(); c.clip(glass);
     c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(30, 40, 6, 54);
@@ -430,6 +441,7 @@ export const SYMBOL_IDS = Object.keys(SYMBOLS);
 
 let RES = 1;
 export function setArtResolution(r) { RES = Math.max(0.5, Math.min(4, r)); }
+export function getArtResolution() { return RES; }
 const cache = new Map();
 export function drawSymbol(ctx, id, cx, cy, size, opts = {}) {
   const key = `${id}|${Math.round(size * RES)}|${opts.value ?? ''}`;
@@ -491,17 +503,49 @@ export function drawFoamMug(ctx, cx, cy, size, level01, label, t = 0) {
 // ---------------------------------------------------------------- Petra
 // Waitress holding the Foam Meter mug. pose: 'idle' | 'wink' | 'cheers' | 'bell'.
 // (x, y) = top-left of her 280 x 330 box. Returns the mug centre and size in canvas units.
+// Petra's static body is cached per pose / blink / resolution; the mug, fingers and bell animate per frame.
+const PETRA_PAD = 24, PETRA_W = 340, PETRA_H = 370;
+const petraCache = new Map();
 export function drawPetra(ctx, x, y, scale, { pose = 'idle', t = 0, level01 = 0, label = 'x1' } = {}) {
   const bob = Math.sin(t * 2) * 2;
   const raise = pose === 'cheers' ? -26 : 0;
+  const blink = (t % 4.2) > 4.05;
+  const k = scale * RES;
+  const key = `${pose}|${blink ? 1 : 0}|${Math.round(k * 100)}`;
+  let cv = petraCache.get(key);
+  if (!cv) {
+    cv = makeCanvas(PETRA_W * k, PETRA_H * k);
+    const g = cv.getContext('2d');
+    g.scale(k, k);
+    g.translate(PETRA_PAD, PETRA_PAD);
+    g.lineJoin = 'round';
+    petraBody(g, pose, blink, raise);
+    if (petraCache.size > 24) petraCache.clear();
+    petraCache.set(key, cv);
+  }
   ctx.save();
   ctx.translate(x, y + bob * scale);
   ctx.scale(scale, scale);
-  ctx.lineJoin = 'round';
-  // far arm (screen right): down at her side, or ringing the Last Call bell
-  if (pose !== 'bell') {
-    cel(ctx, path('M236 214 Q258 260 250 330 H222 Q228 270 210 232 Z'), P.skin, P.skinShade, null, { s: 5 });
+  ctx.drawImage(cv, -PETRA_PAD, -PETRA_PAD, PETRA_W, PETRA_H);
+  if (pose === 'bell') {
+    ctx.save(); ctx.translate(258, 100); ctx.rotate(Math.sin(t * 14) * 0.35);
+    cel(ctx, path('M-18 8 Q-18 -24 0 -26 Q18 -24 18 8 L23 15 H-23 Z'), P.brass, P.brassShade, P.brassLight, { s: 4 });
+    cel(ctx, ell(0, 19, 5, 5), P.brassShade, null, null, { lw: 3 });
+    cel(ctx, rr(-4, -40, 8, 16, 3), P.wood, P.woodShade, null, { lw: 3.5 });
+    ctx.restore();
+    cel(ctx, ell(256, 132, 12, 10), P.skin, P.skinShade, null, { s: 2, lw: 4 });
   }
+  const mugX = 66, mugY = 214 + raise;
+  drawFoamMug(ctx, mugX, mugY, 150, level01, label, t);
+  cel(ctx, rr(mugX + 54, mugY - 8, 18, 30, 9), P.skin, P.skinShade, null, { s: 3, lw: 4.5 });
+  line(ctx, `M${mugX + 56} ${mugY + 2} H${mugX + 68} M${mugX + 56} ${mugY + 10} H${mugX + 68}`, 2.2);
+  ctx.restore();
+  return { x: x + mugX * scale, y: y + (mugY + bob) * scale, size: 150 * scale };
+}
+
+function petraBody(ctx, pose, blink, raise) {
+  // far arm (screen right): down at her side, or raised for the Last Call bell
+  if (pose !== 'bell') cel(ctx, path('M236 214 Q258 260 250 330 H222 Q228 270 210 232 Z'), P.skin, P.skinShade, null, { s: 5 });
   braid(ctx, 238, 118, 250, 236, 8);
   // blouse, puffed sleeves, red bodice with lacing
   cel(ctx, path('M120 330 Q118 236 150 210 Q190 196 230 210 Q262 236 260 330 Z'), P.foam, P.foamShade, '#ffffff', { s: 8 });
@@ -516,28 +560,16 @@ export function drawPetra(ctx, x, y, scale, { pose = 'idle', t = 0, level01 = 0,
   line(ctx, 'M176 186 Q191 194 206 186', 5);
   cel(ctx, path('M191 206 C182 198 180 190 186 188 C189 187 191 190 191 192 C191 190 193 187 196 188 C202 190 200 198 191 206 Z'), '#9b5a2c', '#6e3a17', null, { s: 2, lw: 2.6 });
   line(ctx, 'M187 192 Q191 196 195 192', 1.4, '#ffffff');
-  headAndHair(ctx, pose, t);
+  headAndHair(ctx, pose, blink);
   if (pose === 'bell') {
-    const swing = Math.sin(t * 14) * 0.35;
     cel(ctx, path('M238 222 Q272 196 266 136 L246 134 Q248 180 222 204 Z'), P.skin, P.skinShade, null, { s: 4 });
     cel(ctx, ell(246, 216, 26, 22, 0.5), P.foam, P.foamShade, '#ffffff', { s: 5 });
-    ctx.save(); ctx.translate(258, 100); ctx.rotate(swing);
-    cel(ctx, path('M-18 8 Q-18 -24 0 -26 Q18 -24 18 8 L23 15 H-23 Z'), P.brass, P.brassShade, P.brassLight, { s: 4 });
-    cel(ctx, ell(0, 19, 5, 5), P.brassShade, null, null, { lw: 3 });
-    cel(ctx, rr(-4, -40, 8, 16, 3), P.wood, P.woodShade, null, { lw: 3.5 });
-    ctx.restore();
-    cel(ctx, ell(256, 132, 12, 10), P.skin, P.skinShade, null, { s: 2, lw: 4 });
     line(ctx, 'M238 72 Q246 60 240 50 M282 92 Q294 88 298 78 M284 112 Q296 114 302 108', 3, P.amberLight);
   }
   braid(ctx, 146, 122, 136, 250, 8);
   // near arm reaching to the mug handle (screen left)
   const mugX = 66, mugY = 214 + raise;
   cel(ctx, path(`M150 214 Q128 236 ${mugX + 56} ${mugY + 6} L${mugX + 52} ${mugY + 26} Q140 262 168 236 Z`), P.skin, P.skinShade, null, { s: 5 });
-  drawFoamMug(ctx, mugX, mugY, 150, level01, label, t);
-  cel(ctx, rr(mugX + 54, mugY - 8, 18, 30, 9), P.skin, P.skinShade, null, { s: 3, lw: 4.5 });
-  line(ctx, `M${mugX + 56} ${mugY + 2} H${mugX + 68} M${mugX + 56} ${mugY + 10} H${mugX + 68}`, 2.2);
-  ctx.restore();
-  return { x: x + mugX * scale, y: y + (mugY + bob) * scale, size: 150 * scale };
 }
 
 function braid(ctx, x0, y0, x1, y1, n) {
@@ -549,7 +581,7 @@ function braid(ctx, x0, y0, x1, y1, n) {
   cel(ctx, path(`M${x1} ${yy} L${x1 - 14} ${yy - 8} L${x1 - 14} ${yy + 8} Z M${x1} ${yy} L${x1 + 14} ${yy - 8} L${x1 + 14} ${yy + 8} Z`), P.blue, P.blueShade, null, { s: 2, lw: 3.5 });
 }
 
-function headAndHair(ctx, pose, t) {
+function headAndHair(ctx, pose, blink) {
   cel(ctx, path('M140 118 Q136 52 192 46 Q246 52 242 118 Q240 150 226 162 L156 162 Q142 150 140 118 Z'), P.hair, P.hairShade, P.hairLight, { s: 8 });
   cel(ctx, ell(148, 116, 8, 11), P.skin, P.skinShade, null, { s: 2, lw: 4 });
   cel(ctx, ell(234, 116, 8, 11), P.skin, P.skinShade, null, { s: 2, lw: 4 });
@@ -567,7 +599,6 @@ function headAndHair(ctx, pose, t) {
   for (const [fx, fy] of [[162, 116], [168, 119], [172, 114], [210, 116], [216, 119], [220, 114]]) ctx.fill(ell(fx, fy, 1.2, 1.2));
   line(ctx, 'M160 90 Q170 83 180 88', 4.2);
   line(ctx, pose === 'wink' ? 'M202 86 Q213 80 224 88' : 'M202 87 Q213 82 224 89', 4.2);
-  const blink = (t % 4.2) > 4.05;
   eye(ctx, 172, 104, blink, false);
   eye(ctx, 212, 104, blink || pose === 'wink', pose === 'wink');
   line(ctx, 'M193 112 Q197 120 191 122', 2.8);
@@ -784,6 +815,7 @@ export function drawIconButton(ctx, cx, cy, r, icon, { active = false } = {}) {
   if (icon === 'plus' || icon === 'minus') { ctx.moveTo(-s, 0); ctx.lineTo(s, 0); if (icon === 'plus') { ctx.moveTo(0, -s); ctx.lineTo(0, s); } ctx.stroke(); }
   else if (icon === 'menu') { for (const yy of [-s * 0.7, 0, s * 0.7]) { ctx.moveTo(-s, yy); ctx.lineTo(s, yy); } ctx.stroke(); }
   else if (icon === 'info') { ctx.moveTo(0, -s * 0.1); ctx.lineTo(0, s * 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -s * 0.62, r * 0.09, 0, 7); ctx.fill(); }
+  else if (icon === 'mute') { ctx.moveTo(-s, -s * 0.35); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(s * 0.15, -s * 0.9); ctx.lineTo(s * 0.15, s * 0.9); ctx.lineTo(-s * 0.45, s * 0.35); ctx.lineTo(-s, s * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(s * 0.45, -s * 0.4); ctx.lineTo(s * 1.05, s * 0.4); ctx.moveTo(s * 1.05, -s * 0.4); ctx.lineTo(s * 0.45, s * 0.4); ctx.stroke(); }
   else if (icon === 'sound') { ctx.moveTo(-s, -s * 0.35); ctx.lineTo(-s * 0.45, -s * 0.35); ctx.lineTo(s * 0.15, -s * 0.9); ctx.lineTo(s * 0.15, s * 0.9); ctx.lineTo(-s * 0.45, s * 0.35); ctx.lineTo(-s, s * 0.35); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.arc(s * 0.15, 0, s * 0.75, -0.7, 0.7); ctx.stroke(); }
   ctx.restore();
 }

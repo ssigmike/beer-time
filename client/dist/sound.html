@@ -62,8 +62,8 @@
 </main>
 
 <script type="module">
-
-// ---- src/audio.js
+// ---- client/src/audio.js
+const __m0_audio_js = (() => {
 // Beer Time – all music and sound effects, synthesised live with the Web Audio API (no audio files).
 // Two original polkas (base game + bonus) and a set of realistic-ish beer hall effects.
 // Works with a normal AudioContext or an OfflineAudioContext (for testing / rendering).
@@ -80,8 +80,14 @@ class BeerAudio {
     this.muted = false;
   }
 
-  // Must be called from a user gesture in browsers (autoplay rules).
+  // Must be called from a user gesture in browsers (autoplay rules). Never throws: if the
+  // browser refuses audio, the game simply stays silent.
   init() {
+    if (this.failed) return this;
+    try { return this.setup(); } catch (e) { this.failed = true; this.ready = false; console.warn('Audio unavailable:', e && e.message); return this; }
+  }
+
+  setup() {
     if (this.ready) {
       if (this.ctx.state === 'suspended' && typeof OfflineAudioContext !== 'undefined' && !(this.ctx instanceof OfflineAudioContext)) this.ctx.resume().catch(() => {});
       return this;
@@ -113,7 +119,7 @@ class BeerAudio {
     return this;
   }
   get now() { return this.ctx ? this.ctx.currentTime : 0; }
-  setMuted(m) { this.muted = m; this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.05); }
+  setMuted(m) { this.muted = m; this.master?.gain.setTargetAtTime(m ? 0 : 0.9, this.now, 0.05); }
   setMusicVolume(v) { this.musicVolume = v; this.musicBus?.gain.setTargetAtTime(v, this.now, 0.05); }
   setSfxVolume(v) { this.sfxVolume = v; this.sfxBus?.gain.setTargetAtTime(v, this.now, 0.05); }
 
@@ -287,7 +293,7 @@ class BeerAudio {
 
   playMusic(name) {
     this.init();
-    if (this.music?.name === name) return;
+    if (!this.ready || this.music?.name === name) return;
     this.stopMusic(0.4);
     const song = BeerAudio.SONGS[name];
     const bus = this.ctx.createGain();
@@ -473,8 +479,12 @@ class BeerAudio {
   bigWin(t = this.now) { if (!this.ready) return; this.fx_fanfare(t, 70); this.fx_pour(t + 0.2, 1.6, 0.35); this.fx_cheer(t + 0.4, 3, 0.24); this.fx_ticks(t + 0.5, 2.4); this.fx_clink(t + 2.9, 0.25); }
 }
 
+return { BeerAudio };
+})();
+
 // ---- page
 
+const { BeerAudio } = __m0_audio_js;
 
 {
 const A = new BeerAudio();
@@ -515,6 +525,7 @@ document.getElementById('v-music').oninput = (e) => { A.init(); A.setMusicVolume
 document.getElementById('v-sfx').oninput = (e) => { A.init(); A.setSfxVolume(+e.target.value); };
 window.__audio = A;
 }
+
 </script>
 </body>
 </html>

@@ -1,0 +1,63 @@
+{
+  "game": "Beer Time",
+  "mathVersion": "1.0.0",
+  "grid": { "cols": 6, "rows": 5 },
+  "symbols": [
+    { "id": "H1", "name": "Stein", "hu": "Fedeles bajor kőkorsó", "type": "pay" },
+    { "id": "H2", "name": "Keg", "hu": "Hordó", "type": "pay" },
+    { "id": "H3", "name": "Bottle", "hu": "Sörösüveg", "type": "pay" },
+    { "id": "H4", "name": "Tap", "hu": "Csap", "type": "pay" },
+    { "id": "L1", "name": "Pretzel", "hu": "Perec", "type": "pay" },
+    { "id": "L2", "name": "Hop", "hu": "Komló", "type": "pay" },
+    { "id": "L3", "name": "Barley", "hu": "Árpa", "type": "pay" },
+    { "id": "L4", "name": "Cap", "hu": "Kupak", "type": "pay" },
+    { "id": "SC", "name": "Beer Clock", "hu": "Kakukkos óra (scatter)", "type": "scatter" },
+    { "id": "MM", "name": "Mini Mug", "hu": "Mini korsó (+hab)", "type": "mug" },
+    { "id": "GC", "name": "Golden Cap", "hu": "Arany kupak", "type": "goldenCap" }
+  ],
+  "payTiers": [8, 10, 12, 15],
+  "paytable": {
+    "H1": [3, 8, 20, 60],
+    "H2": [1.5, 4, 10, 35],
+    "H3": [0.9, 2.4, 6, 22],
+    "H4": [0.6, 1.5, 4.5, 16],
+    "L1": [0.4, 0.9, 2.2, 5.5],
+    "L2": [0.3, 0.7, 1.7, 4.2],
+    "L3": [0.2, 0.45, 1.1, 2.8],
+    "L4": [0.1, 0.3, 0.85, 2.2]
+  },
+  "foamMeter": [1, 2, 3, 5, 8, 12, 20, 30, 40, 50, 60, 75, 100, 150, 200, 250],
+  "weights": {
+    "base": { "H1": 88000, "H2": 98000, "H3": 108000, "H4": 118000, "L1": 130000, "L2": 142000, "L3": 154000, "L4": 162000, "SC": 10588, "MM": 10813, "GC": 0 },
+    "hunt": { "H1": 88000, "H2": 98000, "H3": 108000, "H4": 118000, "L1": 130000, "L2": 142000, "L3": 154000, "L4": 162000, "SC": 17416, "MM": 10813, "GC": 0 },
+    "fs": { "H1": 148000, "H2": 125000, "H3": 116000, "H4": 110000, "L1": 123000, "L2": 132000, "L3": 142000, "L4": 105000, "SC": 9000, "MM": 2176, "GC": 4000 },
+    "hh": { "H1": 148000, "H2": 125000, "H3": 116000, "H4": 110000, "L1": 123000, "L2": 132000, "L3": 142000, "L4": 105000, "SC": 9000, "MM": 702, "GC": 2000 }
+  },
+  "mugValues": [1, 2, 3, 5],
+  "mugValueWeights": {
+    "base": [60, 25, 10, 5],
+    "hunt": [60, 25, 10, 5],
+    "fs": [75, 17, 6, 2],
+    "hh": [65, 22, 9, 4]
+  },
+  "roundOnMe": {
+    "chance": [1, 300],
+    "steins": [8, 9, 10, 11, 12],
+    "steinWeights": [40, 25, 17, 11, 7]
+  },
+  "scatterPays": [0, 0, 0, 2, 5, 20, 100],
+  "freeSpins": {
+    "trigger": {
+      "3": { "spins": 10, "startLevel": 0, "mode": "fs", "name": "Beer Time" },
+      "4": { "spins": 12, "startLevel": 2, "mode": "fs", "name": "Beer Time" },
+      "5": { "spins": 15, "startLevel": 3, "mode": "hh", "name": "Happy Hour" }
+    },
+    "retrigger": [0, 0, 3, 5, 5, 5, 5]
+  },
+  "buy": {
+    "beerTime": { "cost": 100, "spins": 10, "startLevel": 0, "mode": "fs" },
+    "happyHour": { "cost": 400, "spins": 15, "startLevel": 3, "mode": "hh" }
+  },
+  "doubleDraft": { "cost": 2, "mode": "hunt" },
+  "maxWin": 10000
+}

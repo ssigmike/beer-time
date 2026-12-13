@@ -1,0 +1,29 @@
+{
+  "when": "2026-12-13T22:26:51.284Z",
+  "N": {
+    "fs": 20000000,
+    "hh": 10000000,
+    "fs4": 5000000,
+    "base": 300000000,
+    "sc": 400000000
+  },
+  "targets": {
+    "rtp": 0.96,
+    "basePart": 0.624,
+    "buyFs": 96,
+    "buyHh": 384
+  },
+  "check": null,
+  "log": [
+    "Mode: refine  N={\"fs\":20000000,\"hh\":10000000,\"fs4\":5000000,\"base\":300000000,\"sc\":400000000}",
+    "1) Buy Beer Time -> 96x (free spin Mini Mug weight)",
+    "  fs.MM: 2175.9 (residual 2.51e-2)",
+    "2) Buy Happy Hour -> 384x (Happy Hour Mini Mug weight)",
+    "  hh.MM: 702.0 unchanged (residual 8.35e-3)",
+    "   EV: Beer Time(3) 96.03  Beer Time(4) 251.06  Happy Hour 384.01",
+    "4.1) Total RTP -> 0.96 (base scatter weight)",
+    "  base.SC: 10587.6 (residual -1.40e-4)",
+    "5) Double Draft RTP -> 0.96 (hunt scatter weight)",
+    "  hunt.SC: 17416.2 (residual -7.30e-5)"
+  ]
+}

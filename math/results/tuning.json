@@ -1,0 +1,66 @@
+{
+  "when": "2026-12-13T21:54:56.821Z",
+  "N": {
+    "fs": 4000000,
+    "hh": 2000000,
+    "fs4": 2000000,
+    "base": 40000000,
+    "sc": 150000000
+  },
+  "targets": {
+    "rtp": 0.96,
+    "basePart": 0.624,
+    "buyFs": 96,
+    "buyHh": 384
+  },
+  "check": {
+    "ev": {
+      "fs3": 96.00384929,
+      "fs4": 250.3999238,
+      "hh": 384.092618
+    },
+    "base": {
+      "basePart": 0.6231502930197284,
+      "bonus": 0.33643806553271693,
+      "rtp": 0.9595883585524453,
+      "p": [
+        0.0031185733333333335,
+        0.00014241333333333333,
+        0.0000036
+      ],
+      "hit": 0.2732877067
+    },
+    "hunt": {
+      "basePart": 0.2940467063403384,
+      "bonus": 0.6670035816618751,
+      "rtp": 0.9610502880022136,
+      "p": [
+        0.0114578,
+        0.0008789933333333334,
+        0.00003622666666666667
+      ],
+      "hit": 0.2709377133
+    }
+  },
+  "log": [
+    "1) Buy Beer Time -> 96x (free spin Mini Mug weight)",
+    "  fs.MM: 2164.8 (residual 3.85e-3)",
+    "2) Buy Happy Hour -> 384x (Happy Hour Mini Mug weight)",
+    "  hh.MM: 702.2 (residual 9.26e-2)",
+    "   EV: Beer Time(3) 96.00  Beer Time(4) 250.40  Happy Hour 384.09",
+    "3.1) Base part -> 0.624 (base Mini Mug weight)",
+    "  base.MM: 10815.1 (residual 3.05e-4)",
+    "4.1) Total RTP -> 0.96 (base scatter weight)",
+    "  base.SC: 10587.7 (residual 2.53e-4)",
+    "3.2) Base part -> 0.624 (base Mini Mug weight)",
+    "  base.MM: 10812.9 (residual -7.59e-5)",
+    "4.2) Total RTP -> 0.96 (base scatter weight)",
+    "  base.SC: 10585.8 (residual -2.92e-4)",
+    "5) Double Draft RTP -> 0.96 (hunt scatter weight)",
+    "  hunt.SC: 17431.8 (residual 1.59e-4)",
+    "Check: base part 0.6232  RTP 0.9596  hit 0.2733",
+    "       triggers 1 in 321 / 7022 / 277778",
+    "       Double Draft RTP 0.9611  triggers 1 in 87 / 1138 / 27604",
+    "       Buy Beer Time 0.9600  Buy Happy Hour 0.9602"
+  ]
+}

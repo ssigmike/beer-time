@@ -42,4 +42,8 @@ math/sim/beer_sim.c    Monte Carlo reference simulator
 math/tools/*.mjs       flatten / tune / report scripts (Node, no deps)
 math/REPORT.md         generated math report
 math/results/*.json    raw results of the last tuning / report runs
+client/src/art.js      all art (cel style, BLOCK font, Petra, UI kit)
+client/src/fx.js       particles, tumble grid view, foam flood, shake
+client/src/audio.js    synthesised music (2 polkas) + sound effects
+client/*.html          gallery / sound previews; `node client/tools/build.mjs <page>` -> client/dist/ (standalone)
 ```

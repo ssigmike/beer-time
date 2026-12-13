@@ -52,12 +52,14 @@
           <button id="b-last">Last Call</button>
           <button id="b-big">Big win</button>
           <button id="b-reset" class="ghost">Alaphelyzet</button>
+          <button id="b-music" class="ghost">Zene: ki</button>
         </div>
         <ul>
           <li><b>Petra</b> tartja a Foam Metert: minden tumble és Mini Mug feljebb tölti a korsót.</li>
           <li><b>Tumble:</b> a nyerők kipukkadnak, a maradék felúszik, az újak alulról jönnek.</li>
           <li><b>Last Call:</b> Petra harangoz, a Golden Capek a korsóba repülnek.</li>
           <li><b>Big win:</b> sör és hab önti el a képet, a felirat a saját betűtípussal.</li>
+          <li><b>Hang:</b> a gombok hangot is adnak; a „Zene” gomb indítja az alapjáték polkáját.</li>
           <li>A demó eredményei csak a látványt mutatják; a valódi kimenetet a 4. lépésben az engine adja.</li>
         </ul>
       </div>
@@ -89,6 +91,7 @@
 import { drawSymbol, drawBackground, drawGridPanel, drawLogo, drawTitle, drawPetra, drawSpinButton, drawIconButton,
   drawPill, drawChip, drawBar, drawStat, setArtResolution, SYMBOL_IDS } from './src/art.js';
 import { GridView, Particles, Shake, drawFoamFlood, drawWinTitle } from './src/fx.js';
+import { BeerAudio } from './src/audio.js';
 
 {
 const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -97,6 +100,7 @@ const NAMES = {
   L1: ['Pretzel', 'perec'], L2: ['Hop', 'komló'], L3: ['Barley', 'árpa'], L4: ['Cap', 'kupak'],
   SC: ['Beer Clock', 'scatter'], MM: ['Mini Mug', '+hab a korsóba'], GC: ['Golden Cap', 'csak free spinben'],
 };
+const A = new BeerAudio();
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -222,12 +226,14 @@ async function tumble() {
     if (!winners.length) break;
     grid.markWin(winners, now());
     S.win += (0.5 + rnd() * 3) * METER[S.level];
-    if (step === 0) setPose('wink', 1.2);
+    if (step === 0) { setPose('wink', 1.2); A.sfx('clink', A.now + 0.1, 0.16); }
     await wait(0.6);
     grid.popWinners(now(), ['MM', 'GC']);
+    A.sfx('pops', A.now, 9);
     shake.kick(4);
     await wait(0.3);
     S.level = Math.min(METER.length - 1, S.level + 1);
+    A.sfx('meter', A.now, S.level);
     fx.splash(S.mug.x, S.mug.y - S.mug.size * 0.3, 8, 50, '#fff4e0');
     const add = [];
     for (let c = 0; c < 6; c++) {
@@ -245,11 +251,14 @@ async function spin(opts = {}) {
   S.banner = null;
   if (!opts.keepLevel) S.level = 0;
   S.win = 0;
+  A.sfx('spin');
   grid.setGrid(randomGrid(opts), now());
+  A.sfx('land', A.now + 0.3);
   await wait(0.9);
   if (opts.mug) await pourMug();
   if (opts.clocks) {
     S.banner = { text: 'BEER TIME!', t0: now(), style: 'gold' };
+    A.beerTime();
     for (const c of grid.cells) if (c.id === 'SC' && !c.leaving) { const [x, y] = grid.cellCenter(c.col, c.row); fx.sparkles(x, y, 24, 60); c.win = now(); }
     setPose('cheers', 1.8);
     shake.kick(8);
@@ -264,9 +273,11 @@ async function pourMug() {
   if (!m) return;
   const [x, y] = grid.cellCenter(m.col, m.row);
   fx.pour(x, y - 30, S.mug.x, S.mug.y - S.mug.size * 0.3, 26, 120);
+  A.sfx('pour', A.now, 0.9);
   await wait(0.85);
   fx.splash(S.mug.x, S.mug.y - S.mug.size * 0.35, 14, 60, '#fff4e0');
   S.level = Math.min(METER.length - 1, S.level + m.value);
+  A.sfx('meter', A.now, S.level);
   setPose('wink', 1);
   shake.kick(3);
   await wait(0.4);
@@ -281,11 +292,13 @@ async function lastCall() {
   await wait(0.9);
   setPose('bell', 2.6);
   S.banner = { text: 'LAST CALL', t0: now(), style: 'red' };
+  A.lastCall();
   await wait(0.8);
   for (const c of grid.cells.filter((k) => k.id === 'GC' && !k.leaving)) {
     const [x, y] = grid.cellCenter(c.col, c.row);
     fx.pour(x, y, S.mug.x, S.mug.y - S.mug.size * 0.3, 10, 90);
     fx.sparkles(x, y, 14, 50);
+    A.sfx('ting', A.now, 1 + S.level * 0.03);
     await wait(0.45);
     S.level = Math.min(METER.length - 1, S.level + 1);
     shake.kick(4);
@@ -302,6 +315,7 @@ async function bigWin() {
   S.floodOn = true; S.floodT = now();
   setPose('cheers', 4.5);
   shake.kick(14);
+  A.bigWin();
   const target = 1234.5, t0 = now();
   while (now() - t0 < 3.2) {
     S.win = target * Math.min(1, (now() - t0) / 2.6);
@@ -386,6 +400,11 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+document.getElementById('b-music').onclick = (e) => {
+  A.init();
+  if (A.music) { A.stopMusic(); e.target.textContent = 'Zene: ki'; } else { A.playMusic('base'); e.target.textContent = 'Zene: be'; }
+};
+for (const b of document.querySelectorAll('.controls button')) b.addEventListener('click', () => { A.init(); A.sfx('click'); });
 document.getElementById('b-spin').onclick = () => spin();
 document.getElementById('b-mug').onclick = () => spin({ mug: true });
 document.getElementById('b-clock').onclick = () => spin({ clocks: 3 });

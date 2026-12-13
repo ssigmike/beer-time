@@ -13,8 +13,8 @@ a free spinekben pedig a hab megmarad egészen a Last Callig.
 | Lépés | |
 |---|---|
 | 1. Matek (GDD, szimulátor, hangolás, riport) | ✅ kész |
-| 2. Grafika | 🔶 v2 jóváhagyásra vár |
-| 3. Hang | ⏳ |
+| 2. Grafika | ✅ kész |
+| 3. Hang | ✅ kész |
 | 4. Összerakás (engine, szerver, kliens) | ⏳ |
 | 5. Csiszolás | ⏳ |
 
@@ -23,6 +23,8 @@ a free spinekben pedig a hab megmarad egészen a Last Callig.
 - [`docs/GDD.md`](docs/GDD.md) – game design document: pontos szabályok, döntésnapló, roadmap
 - [`math/REPORT.md`](math/REPORT.md) – matematikai riport (1 milliárd pörgetés)
 - [`math/config.json`](math/config.json) – a játék összes száma (egyetlen forrás)
+- [`client/gallery.html`](client/gallery.html) – grafika és animációk, [`client/sound.html`](client/sound.html) – zenék és effektek
+  (önálló build: `node client/tools/build.mjs gallery.html sound.html` → `client/dist/`)
 
 ## Matek futtatása
 

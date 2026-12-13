@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beer Time – hangok</title>
+<meta name="claude:search" content="Sound board for an original Bavarian beer hall slot game. Two synthesised oompah polka tracks for the base game and the bonus, and buttons for every sound effect such as bubble pops, glass clinks, beer pouring, a cuckoo clock, a hand bell and crowd cheers. Similar to a game audio preview or soundboard.">
+<style>
+  :root { --bg: #0f0b09; --panel: #1a1310; --line: #3a2a1f; --text: #f4ece0; --muted: #a8998a; --amber: #f4a81d; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header, main { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 22px; }
+  h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.1; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--amber); }
+  header p, .hint { color: var(--muted); margin: 0 0 12px; font-size: 15px; }
+  main { display: grid; gap: 16px; padding-bottom: 40px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  button { font: 800 15px system-ui, sans-serif; color: #17110d; background: var(--amber); border: 2px solid #17110d; border-radius: 12px; padding: 12px 14px; min-height: 48px; cursor: pointer; text-align: left; }
+  button small { display: block; font-weight: 600; font-size: 12px; opacity: 0.75; }
+  button.ghost { background: #2b211b; color: var(--text); border-color: #5a4636; }
+  button.on { outline: 3px solid #fff; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  label { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+  input[type=range] { width: 160px; accent-color: var(--amber); }
+  .now { font-weight: 800; color: var(--amber); min-height: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Beer Time – hangok</h1>
+  <p>Minden hang élőben szintetizálva (Web Audio), hangfájl nélkül. Saját polka-dallamok, bajor oompah hangszereléssel.</p>
+</header>
+<main>
+  <section>
+    <h2>Zene</h2>
+    <div class="row">
+      <button id="m-base">Alapjáték polka<small>116 BPM · klarinét, tuba, harmonika</small></button>
+      <button id="m-bonus">Bónusz polka<small>150 BPM · trombita, pergődob</small></button>
+      <button id="m-stop" class="ghost">Zene stop</button>
+    </div>
+    <p class="hint" style="margin-top:12px">Második körben harangjáték is dupláz a dallamon. A zenék végtelenítve szólnak.</p>
+    <div class="row">
+      <label>Zene <input id="v-music" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+      <label>Effektek <input id="v-sfx" type="range" min="0" max="1" step="0.05" value="0.9"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Játékpillanatok</h2>
+    <div class="pads" id="moments"></div>
+  </section>
+
+  <section>
+    <h2>Effektek</h2>
+    <div class="pads" id="pads"></div>
+    <p class="now" id="now" aria-live="polite"></p>
+  </section>
+</main>
+
+<script type="module">
+import { BeerAudio } from './src/audio.js';
+
+{
+const A = new BeerAudio();
+const now = document.getElementById('now');
+const MOMENTS = [
+  ['Pörgetés', 'koppanás + landolás', () => { A.sfx('spin'); A.sfx('land', A.now + 0.25); }],
+  ['Nyerés + tumble', 'buborékok + koccintás', () => A.winSmall()],
+  ['Mini Mug', 'sörtöltés + habszint', () => { A.sfx('pour'); A.sfx('meter', A.now + 0.8, 3); }],
+  ['Beer Time indul', '3 kakukk + fanfár + éljenzés', () => { A.beerTime(); setTimeout(() => A.playMusic('bonus'), 2600); }],
+  ['Last Call', 'harang + kupakok', () => { A.lastCall(); [1, 1.3, 1.6].forEach((d, i) => A.sfx('ting', A.now + d, 1 + i * 0.12)); }],
+  ['Big win', 'fanfár, sör, tömeg', () => A.bigWin()],
+];
+const PADS = [
+  ['click', 'UI kattintás'], ['spin', 'Pörgetés (fa koppanás)'], ['land', 'Szimbólumok landolnak'], ['pop', 'Egy buborék pukkan'],
+  ['pops', 'Nyerő csoport kipukkad'], ['clink', 'Koccintás'], ['pour', 'Sörtöltés'], ['fizz', 'Hab sistereg'],
+  ['cap', 'Kupaknyitás'], ['ting', 'Golden Cap begyűjtés'], ['meter', 'Foam Meter szintlépés'], ['cuckoo', 'Kakukkos óra (scatter)'],
+  ['bell', 'Last Call harang'], ['fanfare', 'Fanfár'], ['cheer', 'Tömeg éljenez'], ['ticks', 'Nyeremény számláló'],
+];
+function pad(wrap, title, sub, fn) {
+  const b = document.createElement('button');
+  b.textContent = title;
+  const s = document.createElement('small'); s.textContent = sub;
+  b.append(s);
+  b.onclick = () => { A.init(); fn(); now.textContent = `▶ ${title}`; };
+  wrap.append(b);
+}
+const mw = document.getElementById('moments');
+for (const [t, s, fn] of MOMENTS) pad(mw, t, s, fn);
+const pw = document.getElementById('pads');
+for (const [id, label] of PADS) pad(pw, label, id, () => A.sfx(id, A.now, id === 'meter' ? 4 : undefined));
+
+const mb = document.getElementById('m-base'), mo = document.getElementById('m-bonus');
+const mark = () => { mb.classList.toggle('on', A.music?.name === 'base'); mo.classList.toggle('on', A.music?.name === 'bonus'); };
+mb.onclick = () => { A.playMusic('base'); mark(); };
+mo.onclick = () => { A.playMusic('bonus'); mark(); };
+document.getElementById('m-stop').onclick = () => { A.stopMusic(); mark(); };
+document.getElementById('v-music').oninput = (e) => { A.init(); A.setMusicVolume(+e.target.value); };
+document.getElementById('v-sfx').oninput = (e) => { A.init(); A.setSfxVolume(+e.target.value); };
+window.__audio = A;
+}
+</script>
+</body>
+</html>

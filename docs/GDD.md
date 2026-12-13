@@ -1,6 +1,6 @@
 # Beer Time – Game Design Document
 
-> Státusz: **1. lépés kész (matek)** · Matek verzió: 1.0.0 · A számok forrása: `math/config.json`, ellenőrzés: `math/REPORT.md`
+> Státusz: **1–3. lépés kész (matek, grafika, hang)** · Matek verzió: 1.0.0 · A számok forrása: `math/config.json`, ellenőrzés: `math/REPORT.md`
 
 ## 1. Áttekintés
 
@@ -121,9 +121,14 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 
 ## 6. Hang
 
-- **Zene:** bajor oompah/polka (tuba, rézfúvósok, harmonika). Külön zene az alapjátékhoz és a bónuszhoz (a bónusz gyorsabb, ünneplősebb).
-- **Effektek (realisztikusak):** csapolás, kupaknyitás, koccintás, buborékpukkanás, habzás, fa asztal koppanás, kakukkszó (scatter), harangszó/óraütés (Beer Time indul), tömeg-éljenzés (big win).
-- **Karakterhang nincs.**
+Minden hang élőben szintetizálva (`client/src/audio.js`, Web Audio), hangfájl nélkül. Előnézet: `client/sound.html`.
+
+- **Zene – két saját polka (oompah):** tuba a főütemen, „musette” harmonika-akkord és cin az utóütemen, lábdob, pergő.
+  - *Alapjáték:* B-dúr, 116 BPM, klarinét dallam, második körben harangjáték duplázással (16 ütem, végtelenítve).
+  - *Bónusz:* F-dúr, 150 BPM, trombita dallam, pergő-felvezetés a kör végén.
+- **Effektek:** fa koppanás (pörgetés), landolás, buborékpukkanás (tumble), koccintás (nyerés), sörtöltés gurgulázással (Mini Mug), hab sistergés, kupaknyitás, fémes „ting” (Golden Cap), emelkedő arpeggio (Foam Meter szint), kakukk (óra landol), kézi harang (Last Call), fanfár, tömeg-éljenzés, számláló-ketyegés, UI kattintás.
+- **Játékpillanatok:** nyerés = pukkanások + koccintás; Beer Time = 3 kakukk + fanfár + éljenzés, utána bónusz zene; Last Call = harang + kupak-tingek; big win = fanfár + sörtöltés + tömeg + számláló.
+- Buszok: zene / effekt külön hangerővel, közös kompresszor és kis „sörcsarnok” zengetés. Karakterhang nincs.
 
 ## 7. Animáció és élmény
 
@@ -151,8 +156,8 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 ## 10. Roadmap
 
 1. ✅ **Matek** – GDD, konfiguráció, C szimulátor, hangolás, 1 milliárd pörgetéses riport.
-2. 🔶 **Grafika** – v2 (letisztult stílus) kész Petrával együtt, `client/gallery.html`; Mike jóváhagyására vár.
-3. ⏳ **Hang** – polka zenék és effektek (szintetizálva), előnézeti oldal.
+2. ✅ **Grafika** – v2 letisztult képregényes stílus, saját betűtípus, Petra (`client/gallery.html`).
+3. ✅ **Hang** – két saját polka és 16 effekt, szintetizálva (`client/sound.html`).
 4. ⏳ **Összerakás** – JS engine (C-vel keresztellenőrizve), Node szerver, kliens, paytable/súgó, felelős játék, publikálás.
 5. ⏳ **Csiszolás** – review, mobil tesztek, finomhangolás.
 
@@ -174,4 +179,5 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 | 12 | Bónusz ~1/306 pörgetésenként (nem ~1/200) | számolás | 100x buy-ár + 35% bónusz-RTP ezt adja |
 | 13 | Sávok: 8–9, 10–11, 12–14, 15+ | Claude | saját, a piacon elterjedt 3 sávtól eltér |
 | 14 | Pincérnő neve: **Petra** | Mike | |
+| 16 | Hang: élő szintézis (Web Audio), saját polka-dallamok, fájlok nélkül | Claude | nincs függőség, minden kódból |
 | 15 | Grafika v2: letisztult, képregényes cel-stílus, saját betűtípus, minimalista UI (Hacksaw-ihletésű, nem másolt) | Mike | a v1 túl „gagyi” volt |

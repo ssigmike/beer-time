@@ -1,5 +1,5 @@
 // Beer Time – visual effects: particles, bubble tumble, foam flood, shake.
-import { drawSymbol, PALETTE, roundRect } from './art.js';
+import { drawSymbol, drawTitle, PALETTE, roundRect } from './art.js';
 
 const TAU = Math.PI * 2;
 const ease = {
@@ -91,55 +91,63 @@ export class Shake {
 }
 
 // ---------------------------------------------------------------- foam flood (big win)
-// p: 0..1 rise progress, t: time for wobble
+// p: 0..1 rise progress, t: time for the wobble. Flat two-tone foam, like the rest of the art.
 export function drawFoamFlood(ctx, w, h, p, t) {
   if (p <= 0) return;
-  const top = h * (1 - ease.outCubic(Math.min(1, p)) * 1.05);
+  const e = ease.outCubic(Math.min(1, p));
   ctx.save();
-  // beer under the foam
-  ctx.fillStyle = 'rgba(245,160,20,0.55)';
-  ctx.fillRect(0, top + h * 0.12, w, h);
-  // foam body with a bumpy top edge
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(0, top);
-  const n = 9;
-  for (let i = 0; i <= n; i++) {
-    const x = (i / n) * w;
-    const y = top + Math.sin(i * 1.7 + t * 3) * h * 0.012;
-    ctx.quadraticCurveTo(x - w / n / 2, y - h * 0.045 - Math.sin(i * 2.3 + t * 2.4) * h * 0.012, x, y);
-  }
-  ctx.lineTo(w, h);
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(255,250,240,0.96)';
-  ctx.fill();
-  ctx.lineWidth = Math.max(2, w * 0.006); ctx.strokeStyle = 'rgba(160,110,60,0.5)'; ctx.stroke();
-  // bubbles inside the foam
-  ctx.fillStyle = 'rgba(230,215,190,0.55)';
-  for (let i = 0; i < 40; i++) {
-    const bx = ((i * 97) % 100) / 100 * w, by = top + h * 0.06 + ((i * 53 + t * 20) % 100) / 100 * (h - top);
+  ctx.fillStyle = `rgba(10,7,5,${0.55 * e})`;
+  ctx.fillRect(0, 0, w, h);
+  const top = h * (1.02 - e * 0.72);
+  const edge = (y0) => {
+    const q = new Path2D();
+    q.moveTo(0, h + 10);
+    q.lineTo(0, y0);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const x0 = (i / n) * w, x1 = ((i + 1) / n) * w, bump = h * (0.035 + 0.012 * Math.sin(i * 2.1 + t * 2.6));
+      q.bezierCurveTo(x0, y0 - bump, x1, y0 - bump, x1, y0 + Math.sin(i + t * 3) * h * 0.006);
+    }
+    q.lineTo(w, h + 10);
+    q.closePath();
+    return q;
+  };
+  // beer layer behind, foam on top
+  const beer = edge(top + h * 0.05);
+  ctx.fillStyle = PALETTE.amber; ctx.fill(beer);
+  const foam = edge(top);
+  ctx.fillStyle = PALETTE.foam; ctx.fill(foam);
+  ctx.save(); ctx.clip(foam);
+  ctx.fillStyle = PALETTE.foamShade;
+  ctx.fillRect(0, top + h * 0.16, w, h);
+  ctx.fillStyle = PALETTE.amber;
+  ctx.fillRect(0, top + h * 0.24, w, h);
+  ctx.fillStyle = PALETTE.amberShade;
+  ctx.fillRect(0, top + h * 0.5, w, h);
+  ctx.fillStyle = 'rgba(255,240,200,0.5)';
+  for (let i = 0; i < 26; i++) {
+    const bx = ((i * 97) % 100) / 100 * w, by = top + h * 0.3 + (((i * 53) - t * 40) % 100 + 100) % 100 / 100 * h * 0.5;
     ctx.beginPath(); ctx.arc(bx, by, w * (0.006 + (i % 4) * 0.004), 0, TAU); ctx.fill();
   }
   ctx.restore();
+  ctx.lineWidth = Math.max(3, w * 0.008); ctx.strokeStyle = PALETTE.ink; ctx.stroke(foam);
+  ctx.restore();
 }
 
-// "BIG WIN" title with a counting amount
-export function drawWinTitle(ctx, w, h, title, amount, t, scale = 1) {
+// Win title in the block font with a counting amount below
+export function drawWinTitle(ctx, w, h, title, amount, t, scale = 1, style = 'gold') {
+  if (scale <= 0) return;
   ctx.save();
-  ctx.translate(w / 2, h * 0.42);
-  const s = scale * (1 + Math.sin(t * 6) * 0.03);
+  ctx.translate(w / 2, h * 0.4);
+  const s = scale * (1 + Math.sin(t * 5) * 0.02);
   ctx.scale(s, s);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  const f = w * 0.14;
-  ctx.font = `900 ${f}px "Arial Black", Arial, sans-serif`;
-  ctx.lineWidth = f * 0.22; ctx.strokeStyle = PALETTE.outline; ctx.strokeText(title, 0, 0);
-  const g = ctx.createLinearGradient(0, -f / 2, 0, f / 2);
-  g.addColorStop(0, '#fff3a0'); g.addColorStop(0.5, '#ffc21e'); g.addColorStop(1, '#e06a00');
-  ctx.fillStyle = g; ctx.fillText(title, 0, 0);
-  ctx.font = `900 ${f * 0.62}px "Arial Black", Arial, sans-serif`;
-  ctx.lineWidth = f * 0.16; ctx.strokeText(amount, 0, f * 0.95);
-  ctx.fillStyle = '#ffffff'; ctx.fillText(amount, 0, f * 0.95);
+  drawTitle(ctx, title, 0, 0, w * 0.13, style, { depth: 12, outline: 14 });
+  if (amount) {
+    ctx.font = `900 ${Math.round(w * 0.085)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.lineWidth = w * 0.02; ctx.strokeStyle = PALETTE.ink; ctx.strokeText(amount, 0, w * 0.15);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(amount, 0, w * 0.15);
+  }
   ctx.restore();
 }
 
@@ -172,7 +180,7 @@ export class GridView {
       cell.pop = now;
       const [x, y] = this.cellCenter(cell.col, cell.row);
       this.particles.bubbles(x, y, 10, this.cw);
-      this.particles.splash(x, y, 4, this.cw * 0.5, '#fffaf0');
+      this.particles.splash(x, y, 4, this.cw * 0.5, PALETTE.foam);
     }
   }
   // remaining symbols float up, new ones rise in from the bottom
@@ -218,8 +226,9 @@ export class GridView {
       if (c.pop) { const u = (now - c.pop) / 0.3; s *= 1 + u * 0.5; ctx.globalAlpha = Math.max(0, 1 - u); }
       else ctx.globalAlpha = c.alpha;
       if (c.win && !c.pop) {
-        ctx.fillStyle = 'rgba(255,214,90,0.25)';
-        ctx.beginPath(); ctx.arc(x, c.y, size * 0.55, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(244,168,29,0.22)';
+        ctx.beginPath(); ctx.arc(x, c.y, size * 0.56, 0, TAU); ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = PALETTE.amber; ctx.stroke();
       }
       ctx.save();
       ctx.translate(x, c.y);

@@ -13,7 +13,7 @@ a free spinekben pedig a hab megmarad egészen a Last Callig.
 | Lépés | |
 |---|---|
 | 1. Matek (GDD, szimulátor, hangolás, riport) | ✅ kész |
-| 2. Grafika | 🔶 Petra hátra van |
+| 2. Grafika | 🔶 v2 jóváhagyásra vár |
 | 3. Hang | ⏳ |
 | 4. Összerakás (engine, szerver, kliens) | ⏳ |
 | 5. Csiszolás | ⏳ |

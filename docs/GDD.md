@@ -20,12 +20,14 @@ Egy mondatban: *egy bajor sörcsarnokban Petra, a pincérnő korsójában gyűli
 
 ## 2. Téma és arculat
 
-- **Stílus:** vidám cartoon, kerek formák, vastag kontúr, élénk de meleg színek.
-- **Helyszín:** bajor sörcsarnok – fapadok, kék-fehér rombuszos zászlók, gerendák, lampionok, a háttérben csapsor és hordók.
-- **Színvilág:** meleg borostyán–arany (sör, fa, lámpafény), krémfehér hab, kiegészítő bajor kék.
+- **Stílus (v2):** letisztult, képregényes – lapos kétszínű (cel) árnyékolás, a fény mindig balról felülről, egyetlen vastag tuskontúr (#17110d), gradiens és fényes „üveg” hatás nélkül. Inspiráció: a Hacksaw-játékok grafikai fegyelme (merész színek, képregényes rajz, minimalista UI) – elemeket nem másolunk.
+- **Helyszín:** éjszakai bajor sörcsarnok – boltívek, oszlopok, kék-fehér rombuszos zászlók, égősor. Sötét, visszafogott háttér, hogy a szimbólumok kiugorjanak.
+- **Színvilág:** szűk paletta – borostyán sör, krém hab, bajor kék, piros akcent, zöld csak a komlónál; a háttér meleg majdnem-fekete.
+- **Betűk:** saját „BLOCK” betűtípus (vastag, keskeny, levágott sarkú nagybetűk), extrudált tuskontúrral; a logó betűiben sör és lecsorgó hab. A UI szövegei rendszer-sans (system-ui).
+- **UI:** minimalista alsó sáv (egyenleg / tét / nyeremény, fehér kerek pörgetés gomb), lapos ikonok, borostyán BONUS BUY gomb, Double Draft kapcsoló.
 - **Hangulat:** humoros, laza, ünneplős.
-- **Karakter:** **Petra** – pincérnő dirndlben, egyszerre több korsóval. A kezében lévő nagy üvegkorsó a **Foam Meter**: ahogy nő a szorzó, telik habbal. Ő „fizeti a kört” (This Round's On Me) és ő hirdeti ki a Last Callt.
-- **Logó:** „BEER TIME” habos betűkkel, a betűk tetejéről hab csorog.
+- **Karakter:** **Petra** – szőke, koszorúba font hajú pincérnő fehér blúzban és piros dirndlben, mézeskalács-szívvel a nyakában. A kezében lévő nagy üvegkorsó a **Foam Meter**: ahogy nő a szorzó, telik sörrel és habbal. Pózok: alap, kacsintás (nyerés), koccintás (big win / Beer Time), harangozás (Last Call). Ő „fizeti a kört” (This Round's On Me).
+- **Logó:** „BEER TIME” a saját BLOCK betűkkel, a betűk felső harmada hab, lecsorgó habcseppekkel.
 
 ## 3. Szimbólumok
 
@@ -149,7 +151,7 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 ## 10. Roadmap
 
 1. ✅ **Matek** – GDD, konfiguráció, C szimulátor, hangolás, 1 milliárd pörgetéses riport.
-2. 🔶 **Grafika** – szimbólumok, háttér, logó, UI-elemek, animációk kész (`client/gallery.html`); **Petra hátra van**.
+2. 🔶 **Grafika** – v2 (letisztult stílus) kész Petrával együtt, `client/gallery.html`; Mike jóváhagyására vár.
 3. ⏳ **Hang** – polka zenék és effektek (szintetizálva), előnézeti oldal.
 4. ⏳ **Összerakás** – JS engine (C-vel keresztellenőrizve), Node szerver, kliens, paytable/súgó, felelős játék, publikálás.
 5. ⏳ **Csiszolás** – review, mobil tesztek, finomhangolás.
@@ -172,3 +174,4 @@ A pontos számok (kifizetési tábla, súlyok, gyakoriságok, eloszlások) a `ma
 | 12 | Bónusz ~1/306 pörgetésenként (nem ~1/200) | számolás | 100x buy-ár + 35% bónusz-RTP ezt adja |
 | 13 | Sávok: 8–9, 10–11, 12–14, 15+ | Claude | saját, a piacon elterjedt 3 sávtól eltér |
 | 14 | Pincérnő neve: **Petra** | Mike | |
+| 15 | Grafika v2: letisztult, képregényes cel-stílus, saját betűtípus, minimalista UI (Hacksaw-ihletésű, nem másolt) | Mike | a v1 túl „gagyi” volt |
